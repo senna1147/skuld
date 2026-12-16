@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using Skuld · Skuld</title>
+<meta name="description" content="Skuld keybinds, the skuld command, themes, wallpapers, plugins, apps, updates and dotfiles.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f4f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2328" media="(prefers-color-scheme: dark)">
+<script>
+/* Light or dark mode, set before the first paint: the saved choice, or the system's. */
+(function (d, mode) {
+  if (!window.CSS || !CSS.supports("color", "light-dark(#000, #fff)")) return;
+  try { mode = localStorage.getItem("skuld-mode"); } catch (e) { /* storage blocked */ }
+  if (mode !== "light" && mode !== "dark") mode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  d.documentElement.dataset.mode = d.querySelector('meta[name="color-scheme"]').content = mode;
+  d.querySelectorAll('meta[name="theme-color"]').forEach(function (m, i) { m.media = (mode === "dark") === (i === 1) ? "all" : "not all"; });
+})(document);
+</script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/css/skuld.css?v=0.4.0-2">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Using Skuld · Skuld">
+<meta property="og:description" content="Skuld keybinds, the skuld command, themes, wallpapers, plugins, apps, updates and dotfiles.">
+<meta property="og:image" content="https://senna1147.github.io/skuld/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="container head-inner">
+    <a class="brand" href="../index.html" aria-label="Skuld, home"><svg viewBox="122 74 1186 364" aria-hidden="true"><path fill="currentColor" d="M388 80H202C146 80 122 104 122 160V210C122 264 146 286 202 286H206L242 226H202C186 226 180 220 180 204V160C180 144 186 138 202 138H352Z"/><path fill="currentColor" transform="rotate(180 256 256)" d="M388 80H202C146 80 122 104 122 160V210C122 264 146 286 202 286H206L242 226H202C186 226 180 220 180 204V160C180 144 186 138 202 138H352Z"/><path fill="var(--slash)" d="M266 216h28l-48 80h-28z"/><path fill="currentColor" d="M424 80H484.9V292.2H487.3L520.1 247.4L575.7 183.7H644.7L559.1 279.8L653.8 432H581.4L517.7 320.7L484.9 356.4V432H424ZM833.7 390.6H831.4Q828 400.1 822.6 408.5Q817.1 416.8 808.8 423.4Q800.4 430.1 788.8 433.9Q777.1 437.7 761.9 437.7Q723.4 437.7 702.9 412.5Q682.5 387.3 682.5 340.7V183.7H743.4V334.5Q743.4 360.2 753.4 373.7Q763.3 387.3 785.2 387.3Q794.3 387.3 803.1 384.9Q811.9 382.5 818.5 377.5Q825.2 372.5 829.5 365.2Q833.7 357.8 833.7 347.8V183.7H894.6V432H833.7ZM1019.9 432Q988.5 432 973.8 416.3Q959 400.6 959 372.1V80H1019.9V383.5H1052.7V432ZM1247 390.6H1244.6Q1238 412 1219.4 424.9Q1200.9 437.7 1176.1 437.7Q1129 437.7 1104.1 403.9Q1079.1 370.2 1079.1 307.4Q1079.1 245.1 1104.1 211.5Q1129 178 1176.1 178Q1200.9 178 1219.4 190.6Q1238 203.2 1244.6 224.6H1247V80H1307.9V432H1247ZM1195.6 387.3Q1217.5 387.3 1232.2 376.8Q1247 366.4 1247 346.9V267.9Q1247 249.8 1232.2 238.9Q1217.5 227.9 1195.6 227.9Q1171.8 227.9 1157.3 243.9Q1142.8 259.8 1142.8 286.4V329.3Q1142.8 355.9 1157.3 371.6Q1171.8 387.3 1195.6 387.3Z"/></svg></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div class="menu" id="menu">
+      <nav class="nav" aria-label="Main">
+        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="../themes.html">Themes</a>
+        <a href="../plugins.html">Plugins</a>
+        <a href="https://github.com/senna1147/skuld">GitHub</a>
+      </nav>
+      <div class="nav-tools"><button class="theme-toggle" type="button" data-mode-toggle aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.8 8.8 0 1 1 9.4 3.5a7.2 7.2 0 0 0 11.1 11.1z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5M4.6 4.6l2.5 2.5M16.9 16.9l2.5 2.5M19.4 4.6l-2.5 2.5M7.1 16.9l-2.5 2.5"/></svg></button></div>
+    </div>
+    <a class="btn btn-sm" href="../docs/install.html">Install</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="container page-hero-inner">
+      <h1>Using Skuld</h1>
+      <p class="lead">
+        The main keys and commands. <code>skuld keybinds</code> searches every shortcut.
+      </p>
+      
+    </div>
+    <canvas data-blueprint="keyboard" aria-hidden="true"></canvas>
+  </section>
+
+  <div class="container docs-wrap">
+    <aside class="docs-side">
+      <div class="side-group">
+        <p class="side-label">Start here</p>
+        <a href="index.html">Overview</a>
+        <a href="install.html">Install</a>
+        <a href="usage.html" class="on">Using Skuld</a>
+      </div>
+      <div class="side-group">
+        <p class="side-label">Reference</p>
+        <a href="../themes.html">Themes</a>
+        <a href="../plugins.html">Plugins</a>
+        <a href="https://github.com/senna1147/skuld/blob/main/docs/ARCHITECTURE.md">Architecture ↗</a>
+        <a href="https://github.com/senna1147/skuld/tree/main/registry">Registry ↗</a>
+      </div>
+    </aside>
+
+    <article class="prose">
+      <h2>The first five minutes</h2>
+      <ul>
+        <li><kbd>SUPER</kbd>+<kbd>Return</kbd> opens the terminal. <kbd>SUPER</kbd>+<kbd>Space</kbd> opens the launcher.</li>
+        <li><kbd>SUPER</kbd>+<kbd>/</kbd> searches every Hyprland shortcut, live. It is the fastest way to learn the rest.</li>
+        <li><kbd>SUPER</kbd>+<kbd>T</kbd> opens the theme picker with colour swatches. Try a few; the desktop, bar, terminal and apps change together.</li>
+        <li><kbd>SUPER</kbd>+<kbd>ALT</kbd>+<kbd>Space</kbd> is the Skuld menu: appearance, capture, install apps, system.</li>
+        <li><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>E</kbd> is the power menu: lock, suspend, log out, reboot, shut down.</li>
+      </ul>
+
+      <h2>Keys</h2>
+      <p>
+        <kbd>SUPER</kbd> is the Windows or Command key. The arrow keys focus windows;
+        <kbd>H</kbd>, <kbd>K</kbd> and <kbd>L</kbd> work as directions too.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Keys</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><kbd>SUPER</kbd>+<kbd>Return</kbd></td><td>Terminal</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>Space</kbd></td><td>Launcher (<kbd>SUPER</kbd>+<kbd>D</kbd> too)</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>ALT</kbd>+<kbd>Space</kbd></td><td>The Skuld menu</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>/</kbd></td><td>Search keybinds</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>T</kbd></td><td>Theme picker</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>T</kbd></td><td>Next theme</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>W</kbd></td><td>Next wallpaper</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>W</kbd></td><td>Visual wallpaper picker</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>E</kbd></td><td>File manager</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>B</kbd></td><td>Browser</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>Q</kbd></td><td>Close the active window</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>F</kbd></td><td>Fullscreen (<kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>M</kbd> maximize)</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>V</kbd></td><td>Float the active window</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>J</kbd></td><td>Toggle the split direction</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>P</kbd></td><td>Toggle pseudo-tiling</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>arrows</kbd></td><td>Focus a window</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>arrows</kbd></td><td>Move a window</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>CTRL</kbd>+<kbd>arrows</kbd></td><td>Resize a window</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>1</kbd>…<kbd>9</kbd></td><td>Switch workspace</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>1</kbd>…<kbd>9</kbd></td><td>Move the window to a workspace</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>`</kbd></td><td>Scratchpad (<kbd>SHIFT</kbd> moves the window there)</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>N</kbd></td><td>Wi-Fi</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>M</kbd></td><td>Bluetooth</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>N</kbd></td><td>Notification center</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>Escape</kbd></td><td>Lock the screen</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>E</kbd></td><td>Power menu</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>R</kbd></td><td>Reload Hyprland and the bar</td></tr>
+            <tr><td><kbd>Print</kbd></td><td>Screenshot a region and annotate it</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>SHIFT</kbd>+<kbd>Print</kbd></td><td>Screenshot the screen to the clipboard</td></tr>
+            <tr><td><kbd>SUPER</kbd>+<kbd>.</kbd></td><td>Pick a colour from the screen</td></tr>
+            <tr><td><kbd>CTRL</kbd>+<kbd>ALT</kbd>+<kbd>P</kbd></td><td>Forward <kbd>SUPER</kbd> shortcuts to a VM or remote window</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Mouse: <kbd>SUPER</kbd>+drag moves a window, <kbd>SUPER</kbd>+right-drag resizes
+        it. Scrolling on the desktop switches workspaces; on the bar it adjusts the volume.
+      </p>
+
+      <h2>Keyboard layout</h2>
+      <p>
+        US is the default. The console and the desktop share one layout, stored in
+        <code>/etc/vconsole.conf</code>; the desktop layout is derived from the console
+        keymap with systemd's own table, so <code>br-abnt2</code> becomes
+        <code>br</code>/<code>abnt2</code>. Change both at once, without logging out:
+      </p>
+      <pre><code>skuld keyboard              # what is active now
+skuld keyboard menu         # every keymap, searchable, common ones first
+skuld keyboard set br-abnt2</code></pre>
+      <p>
+        Writing <code>/etc/vconsole.conf</code> asks for your sudo password. The change
+        is written for the next boot and applied to the running Hyprland session; an app
+        that caches the layout may need a restart. The same picker is in the Skuld menu
+        under <strong>Setup → Keyboard layout</strong>.
+      </p>
+
+      <h2>The <code>skuld</code> command</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Command</th><th>What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>skuld theme list | current | set &lt;name&gt; | next | menu</code></td><td>Switch the whole desktop palette.</td></tr>
+            <tr><td><code>skuld wallpaper list | next | prev | random | menu | set &lt;file&gt;</code></td><td>Rotate or pick a wallpaper from the theme's folder.</td></tr>
+            <tr><td><code>skuld plugin list | add | remove</code></td><td>Manage the optional features.</td></tr>
+            <tr><td><code>skuld plugin new &lt;name&gt;</code></td><td>Create a plugin skeleton in your user layer.</td></tr>
+            <tr><td><code>skuld keybinds</code></td><td>Search the live shortcuts.</td></tr>
+            <tr><td><code>skuld keyboard | set &lt;keymap&gt; | menu</code></td><td>The console and desktop keyboard layout; US is the default.</td></tr>
+            <tr><td><code>skuld menu</code></td><td>The hierarchical Skuld menu.</td></tr>
+            <tr><td><code>skuld power</code></td><td>Lock, suspend, log out, reboot, shut down.</td></tr>
+            <tr><td><code>skuld apps list | add &lt;id&gt; | menu</code></td><td>Recommended apps by category; nothing is installed until chosen.</td></tr>
+            <tr><td><code>skuld artcraft list | add &lt;app&gt;</code></td><td>The optional ArtCraft creative apps.</td></tr>
+            <tr><td><code>skuld apply</code></td><td>Regenerate the state layer and reload the desktop.</td></tr>
+            <tr><td><code>skuld update</code></td><td>Upgrade, run migrations, re-apply.</td></tr>
+            <tr><td><code>skuld doctor</code></td><td>Check dependencies and fragments; exits 1 if something is wrong.</td></tr>
+            <tr><td><code>skuld dotfiles &lt;git-url&gt;</code></td><td>Apply your dotfiles repository with chezmoi.</td></tr>
+            <tr><td><code>skuld osd volume | brightness</code></td><td>Adjust volume or brightness with an on-screen display.</td></tr>
+            <tr><td><code>skuld agents</code></td><td>Write the local skills and MCP server configs for Skuld and ArtCraft.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Themes and wallpapers</h2>
+      <p>
+        A theme restyles Hyprland, waybar, swaync, Ghostty, fuzzel, hyprlock, GTK and Qt
+        at once. The active name is in <code>~/.config/skuld/theme</code>; your own themes
+        in <code>~/.config/skuld/themes/&lt;name&gt;/</code> win over a built-in with the
+        same name.
+      </p>
+      <pre><code>skuld theme set matte-black
+skuld theme next                 # SUPER+SHIFT+T
+skuld wallpaper menu             # SUPER+SHIFT+W, a visual grid
+skuld wallpaper next             # SUPER+W</code></pre>
+      <p>
+        Every theme carries its own wallpapers; <code>skuld wallpaper random</code> picks
+        from the active theme's folder. The full catalogue is on the
+        <a href="../themes.html">themes page</a>.
+      </p>
+
+      <h2>Plugins</h2>
+      <p>
+        Enabling a plugin installs its packages,
+        links its scripts on <code>PATH</code> and adds its bar module and binds. Removing
+        it takes them back out.
+      </p>
+      <pre><code>skuld plugin list                # available, and which are enabled
+skuld plugin add clipboard       # a built-in by name
+skuld plugin add https://example.com/someone/skuld-thing.git
+skuld plugin remove clipboard</code></pre>
+      <p>
+        Enabled plugins live in <code>~/.config/skuld/plugins.txt</code>, one per line, and
+        that file's order is the order of the modules in the bar. Your own plugins go in
+        <code>~/.config/skuld/plugins/</code>. See <a href="../plugins.html">plugins</a>
+        for the 15 built-ins and how to write one.
+      </p>
+
+      <h2>Apps</h2>
+      <p>
+        <kbd>SUPER</kbd>+<kbd>ALT</kbd>+<kbd>Space</kbd> → <strong>Install apps</strong>
+        opens the catalogue: creative (ArtCraft Launcher, Blender), development (OpenCode,
+        VS Code), communication (Discord, Rustcord), media (Spotify), browsers
+        (Brave) and system (Docker). Each entry names where it comes from (an official package, an AUR package, an ArtCraft release or a verified GitHub release), and
+        nothing is installed unless you pick it.
+      </p>
+      <pre><code>skuld apps list                  # the same catalogue, in a terminal
+skuld apps add docker            # install one
+skuld artcraft add photocraft    # an individual ArtCraft app</code></pre>
+      <p>
+        Installing <strong>Brave</strong> also writes <code>~/.config/brave-flags.conf</code>
+        with <code>--ozone-platform=x11</code>: its GPU process crashes on native Wayland
+        with Mesa 26 on Polaris cards, and XWayland keeps hardware compositing and video
+        decode working. An existing file is never overwritten; run
+        <code>skuld apps add brave</code> again to create it.
+      </p>
+
+      <h2>Updating</h2>
+      <p>
+        On a machine installed from the ISO, <code>skuld update</code> upgrades the system
+        from the signed <code>[skuld]</code> repository, runs migrations and re-applies
+        the desktop. On a checkout it is a <code>git pull</code> first. Either way your
+        user layer is untouched.
+      </p>
+      <pre><code>skuld update     # upgrade, migrate, apply
+skuld apply      # just regenerate the state layer
+skuld doctor     # is anything missing?</code></pre>
+      <p>
+        On a system installed from the ISO, a btrfs snapshot is taken before every
+        update. If an update misbehaves, reboot, pick the snapshot in the boot menu,
+        check that it works, then run <code>sudo skuld-snapshot rollback</code> and
+        reboot.
+      </p>
+
+      <h2>Dotfiles</h2>
+      <p>
+        Keep your setup in a git repository and point Skuld at it; <a href="https://www.chezmoi.io">chezmoi</a> applies it and the
+        desktop is re-applied. A dotfiles repository only needs to write to the user
+        layer: the theme and plugin choice in <code>~/.config/skuld</code>, your own
+        themes and plugins next to them, and your monitors and binds in
+        <code>~/.config/hypr/hyprland.lua</code>.
+      </p>
+      <pre><code>skuld dotfiles https://github.com/you/dotfiles</code></pre>
+
+      <h2>Where things live</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Path</th><th>What</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>~/.config/skuld/theme</code></td><td>The active theme's name.</td></tr>
+            <tr><td><code>~/.config/skuld/plugins.txt</code></td><td>Enabled plugins, one per line.</td></tr>
+            <tr><td><code>~/.config/skuld/hooks/</code></td><td>Executables run on <code>post-apply</code>, <code>theme-set</code> and <code>post-update</code>.</td></tr>
+            <tr><td><code>~/.config/hypr/hyprland.lua</code></td><td>Your monitors and personal binds; it loads the Skuld defaults first.</td></tr>
+            <tr><td><code>~/.local/state/skuld/</code></td><td>The generated layer the desktop loads. Never edit it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>When something is wrong</h2>
+      <p>
+        Start with <code>skuld doctor</code>: it checks the dependencies, the fragments
+        and the active theme, and exits 1 if anything is missing. <code>skuld apply</code>
+        regenerates the state layer; <code>skuld bar restart</code> restarts the bars. The
+        installer's full log is at <code>~/.local/state/skuld/install.log</code>.
+      </p>
+
+      <div class="docs-meta">
+        <span>Last updated December 2026</span>
+        <span><a href="https://github.com/senna1147/skuld/blob/main/site/docs/usage.html">Edit this page ↗</a></span>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="../index.html" aria-label="Skuld, home"><svg viewBox="122 74 1186 364" aria-hidden="true"><path fill="currentColor" d="M388 80H202C146 80 122 104 122 160V210C122 264 146 286 202 286H206L242 226H202C186 226 180 220 180 204V160C180 144 186 138 202 138H352Z"/><path fill="currentColor" transform="rotate(180 256 256)" d="M388 80H202C146 80 122 104 122 160V210C122 264 146 286 202 286H206L242 226H202C186 226 180 220 180 204V160C180 144 186 138 202 138H352Z"/><path fill="var(--slash)" d="M266 216h28l-48 80h-28z"/><path fill="currentColor" d="M424 80H484.9V292.2H487.3L520.1 247.4L575.7 183.7H644.7L559.1 279.8L653.8 432H581.4L517.7 320.7L484.9 356.4V432H424ZM833.7 390.6H831.4Q828 400.1 822.6 408.5Q817.1 416.8 808.8 423.4Q800.4 430.1 788.8 433.9Q777.1 437.7 761.9 437.7Q723.4 437.7 702.9 412.5Q682.5 387.3 682.5 340.7V183.7H743.4V334.5Q743.4 360.2 753.4 373.7Q763.3 387.3 785.2 387.3Q794.3 387.3 803.1 384.9Q811.9 382.5 818.5 377.5Q825.2 372.5 829.5 365.2Q833.7 357.8 833.7 347.8V183.7H894.6V432H833.7ZM1019.9 432Q988.5 432 973.8 416.3Q959 400.6 959 372.1V80H1019.9V383.5H1052.7V432ZM1247 390.6H1244.6Q1238 412 1219.4 424.9Q1200.9 437.7 1176.1 437.7Q1129 437.7 1104.1 403.9Q1079.1 370.2 1079.1 307.4Q1079.1 245.1 1104.1 211.5Q1129 178 1176.1 178Q1200.9 178 1219.4 190.6Q1238 203.2 1244.6 224.6H1247V80H1307.9V432H1247ZM1195.6 387.3Q1217.5 387.3 1232.2 376.8Q1247 366.4 1247 346.9V267.9Q1247 249.8 1232.2 238.9Q1217.5 227.9 1195.6 227.9Q1171.8 227.9 1157.3 243.9Q1142.8 259.8 1142.8 286.4V329.3Q1142.8 355.9 1157.3 371.6Q1171.8 387.3 1195.6 387.3Z"/></svg></a>
+        <p>Made by <a href="https://github.com/senna1147">João Marco</a> in Brazil.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Docs</h4>
+        <a href="../docs/index.html">Overview</a>
+        <a href="../docs/install.html">Install</a>
+        <a href="../docs/usage.html">Using Skuld</a>
+        <a href="../themes.html">Themes</a>
+        <a href="../plugins.html">Plugins</a>
+      </div>
+      <div class="foot-col">
+        <h4>Project</h4>
+        <a href="https://github.com/senna1147/skuld">GitHub</a>
+        <a href="https://github.com/senna1147/skuld/releases">Releases</a>
+        <a href="https://github.com/senna1147/skuld/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+        <a href="https://github.com/senna1147/skuld/tree/main/registry">Plugin registry</a>
+        <a href="https://github.com/senna1147/skuld-dotfiles">Dotfiles</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>Skuld Linux 0.4.0</span>
+      <a href="https://github.com/senna1147/skuld/blob/main/LICENSE">MIT License</a>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/themes-data.js?v=0.4.0-2"></script>
+<script src="../assets/js/machine.js?v=0.4.0-2"></script>
+<script src="../assets/js/site.js?v=0.4.0-2"></script>
+<script src="../assets/js/theme.js?v=0.4.0-2"></script>
+</body>
+</html>
