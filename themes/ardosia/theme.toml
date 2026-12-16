@@ -1,0 +1,35 @@
+description = "Ardosia, slate and fog on drafting paper"
+base = "modern"
+scheme = "dark"
+wallpapers = "wallpapers"
+
+[colors]
+bg          = "#1b2328"
+bg_alt      = "#2a363c"
+view        = "#161c20"
+border      = "#43525a"
+text        = "#d3dbde"
+text_dim    = "#9fabb0"
+text_faint  = "#6b7a81"
+text_bright = "#eef3f4"
+accent      = "#b4c3c9"
+on_accent   = "#141a1d"
+warn        = "#d6c08d"
+error       = "#d48f8f"
+ok          = "#9cbda6"
+track       = "#313e44"
+shadow      = "#0a0e10"
+frame       = "#b4c3c9"
+frame_inactive = "#43525a"
+desk        = "#eef3f4"
+desktop     = "#12181b"
+
+[terminal]
+background = "#1b2328"
+foreground = "#d3dbde"
+cursor = "#eef3f4"
+selection_background = "#43525a"
+selection_foreground = "#eef3f4"
+opacity = 0.86
+palette = ["#2a363c", "#d48f8f", "#9cbda6", "#d6c08d", "#93b1c0", "#b5a6bd", "#97c0c0", "#cdd6d9",
+           "#6b7a81", "#e2a6a6", "#b3d0bb", "#e4d2a6", "#abc6d3", "#c8bbcf", "#b0d3d3", "#eef3f4"]

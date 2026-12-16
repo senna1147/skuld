@@ -19,7 +19,7 @@ python3 -m http.server 8000 -d site
 | `docs/index.html` | Documentation home and quick start. |
 | `docs/install.html` | The ISO, the script for existing Arch systems, first boot, updates. |
 | `docs/usage.html` | Keybinds, the `skuld` command, themes, plugins, apps, dotfiles. |
-| `themes.html` | All 18 built-in themes, generated from the theme files. |
+| `themes.html` | All 19 built-in themes, generated from the theme files. |
 | `plugins.html` | The 15 built-in plugins and how to write one. |
 | `assets/` | Stylesheet, scripts, favicon, screenshots and theme thumbnails. |
 
@@ -54,6 +54,8 @@ The site is a technical drawing: one ink on graph paper.
   and fog `#dfe6e8`. There is no accent colour: what is selected is solid ink, and a chosen
   Skuld theme colours only the windows and its own marker.
 - **Type**: IBM Plex Sans and IBM Plex Mono, which Skuld installs (`ttf-ibm-plex`).
+- **Logo**: the S mark is also the first letter of the name: mark, then `kuld` in IBM Plex Sans
+  SemiBold. Flat, no gradient. Files in `assets/brand/`, with a `-light` version for dark grounds.
 - **Drawings**: `assets/js/machine.js` holds them, one kind for each subject. They explain the
   page they are on: an orbit for each shape and a body for each theme, a switch for each
   plugin, the three layers, the partitions of a shared disk. Update the numbers with the page.

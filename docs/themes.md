@@ -305,11 +305,12 @@ Three visual families (`base = "modern"`, `"minimal"`, or `"retro"`):
 
 **Modern family** (rounded corners, soft blur, floating translucent topbar):
 - **modern**: slate glass with indigo accent. Dark. Base of the modern family.
+- **ardosia**: slate and fog on drafting paper, like the website. Dark.
 - **catppuccin**: Catppuccin Mocha, dark pastel with mauve accent. Dark.
 - **catppuccin-latte**: Catppuccin Latte, crisp daytime pastel. Light.
 - **tokyo-night**: deep indigo and neon city lights. Dark.
 - **rose-pine**: muted rose, pine and gold. Dark.
-- **kanagawa**: skuld ink with wave blue and autumn gold. Dark.
+- **kanagawa**: dark ink with wave blue and autumn gold. Dark.
 
 **Minimal family** (matte surfaces, 1px hairline borders, flush slim topbar, no blur):
 - **minimal**: matte charcoal with warm amber accent. Dark. Base of the minimal family.

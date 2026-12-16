@@ -1,6 +1,26 @@
 // Generated from themes/<name>/theme.toml by site/tools/gen_theme_cards.py.
 window.SKULD_THEMES = [
   {
+    "id": "ardosia",
+    "description": "Slate and fog on drafting paper",
+    "scheme": "dark",
+    "shape": "modern",
+    "bg": "#1b2328",
+    "bg_alt": "#2a363c",
+    "view": "#161c20",
+    "border": "#43525a",
+    "text": "#d3dbde",
+    "text_dim": "#9fabb0",
+    "text_faint": "#6b7a81",
+    "text_bright": "#eef3f4",
+    "accent": "#b4c3c9",
+    "on_accent": "#141a1d",
+    "ok": "#9cbda6",
+    "warn": "#d6c08d",
+    "error": "#d48f8f",
+    "thumb": "assets/img/themes/ardosia.webp"
+  },
+  {
     "id": "catppuccin",
     "description": "Dark pastel with mauve accent",
     "scheme": "dark",
@@ -82,7 +102,7 @@ window.SKULD_THEMES = [
   },
   {
     "id": "kanagawa",
-    "description": "Skuld ink with wave blue and autumn gold",
+    "description": "Dark ink with wave blue and autumn gold",
     "scheme": "dark",
     "shape": "modern",
     "bg": "#1f1f28",

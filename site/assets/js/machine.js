@@ -124,8 +124,9 @@
         R.forEach((r, k) => { c.lineWidth = 1.5; c.beginPath(); c.ellipse(0, 0, r, r * flat, 0, 0, TAU); c.stroke(); });
         dots([4, 6], () => { c.lineWidth = 1; c.beginPath(); c.ellipse(-32, 0, 106, 106 * flat, 0, 0, TAU); c.stroke(); });
         R.forEach((r, k) => {
-          for (let i = 0; i < 6; i++) {
-            const t = (TAU * i) / 6 + k * 0.5 + (a * 22) / Math.pow(r, 0.9), x = r * Math.cos(t), y = r * flat * Math.sin(t), body = o.bodies && o.bodies[k * 6 + i];
+          const here = o.bodies ? o.bodies[k] : [], n = here.length || 6;
+          for (let i = 0; i < n; i++) {
+            const t = (TAU * i) / n + k * 0.5 + (a * 22) / Math.pow(r, 0.9), x = r * Math.cos(t), y = r * flat * Math.sin(t), body = here[i];
             if (k === 2 && !i) line(0, 0, x, y);
             if (body) { c.save(); c.fillStyle = body; node(x, y, 8); c.restore(); arc(x, y, 8, 0, TAU, 1.5); } else if (i % 2) node(x, y, 4); else { c.save(); c.fillStyle = o.ground || "transparent"; node(x, y, 5); c.restore(); arc(x, y, 5, 0, TAU, 1.5); }
           }
@@ -384,7 +385,7 @@
     }
     const own = house(), name = cv.dataset.blueprint, themes = window.SKULD_THEMES || [];
     const o = { max: 1.35, ground: getComputedStyle(document.body).backgroundColor };
-    if (name === "orbits") o.bodies = ["minimal", "modern", "retro"].flatMap((v) => themes.filter((t) => t.shape === v).map((t) => t.accent));
+    if (name === "orbits") o.bodies = ["minimal", "modern", "retro"].map((v) => themes.filter((t) => t.shape === v).map((t) => t.accent));
     if (name === "circuit") { o.n = 15; o.on = [0, 13]; }
     if (cv.dataset.names) o[name === "plan" ? "rooms" : "names"] = cv.dataset.names.split("|");
     const ink = mix(own.faint, own.a.l, 0.5), go = (v, dx) => blueprint(x, name, dx, 0, w, h, 0.35, v, v, dx ? { ...o, bodies: null, ground: "transparent" } : o);

@@ -1,20 +1,15 @@
 <div align="center">
 
-<img src="site/assets/favicon.svg" alt="Skuld" width="120" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/assets/brand/skuld-wordmark-light.svg">
+  <img src="site/assets/brand/skuld-wordmark.svg" alt="Skuld" width="300">
+</picture>
 
-# Skuld Linux
+**Arch Linux with a tiled Hyprland desktop, already set up for development.**
 
-**A developer Linux, with as little as possible on top.**
+[Website](https://senna1147.github.io/skuld/) · [Install](#install) · [Themes](https://senna1147.github.io/skuld/themes.html) · [Plugins](https://senna1147.github.io/skuld/plugins.html) · [Docs](https://senna1147.github.io/skuld/docs/index.html)
 
-A minimal Arch-based distribution: Hyprland, a topbar, themes and plugins,
-all from one repository.
-
-[![License: MIT](https://img.shields.io/badge/license-MIT-2ea043?style=for-the-badge)](LICENSE)
-[![Arch Linux](https://img.shields.io/badge/Arch_Linux-0d0d0d?style=for-the-badge&logo=archlinux&logoColor=white)](#install)
-[![Hyprland](https://img.shields.io/badge/Hyprland-0d0d0d?style=for-the-badge&logo=hyprland&logoColor=white)](https://hypr.land)
-[![Status: early](https://img.shields.io/badge/status-early-f0883e?style=for-the-badge)](#status)
-
-<kbd>[Website](https://senna1147.github.io/skuld/)</kbd> &middot; <kbd>[Install](#install)</kbd> &middot; <kbd>[Themes](https://senna1147.github.io/skuld/themes.html)</kbd> &middot; <kbd>[Plugins](https://senna1147.github.io/skuld/plugins.html)</kbd> &middot; <kbd>[Docs](docs/)</kbd> &middot; <kbd>[Contributing](#contributing)</kbd>
+<img src="site/assets/img/showroom/01-ardosia.webp" alt="Skuld desktop in the ardosia theme: btop and fastfetch over a technical drawing">
 
 </div>
 
@@ -23,9 +18,18 @@ all from one repository.
 Arch with Hyprland, a topbar, Ghostty and fish already set up. **Themes** restyle the whole
 desktop, **plugins** add one thing each, and one command, `skuld`, manages both.
 
+| | |
+|---|---|
+| ![matte-black theme, minimal shape](site/assets/img/showroom/02-matte-black.webp) | ![tokyo-night theme, modern shape](site/assets/img/showroom/03-tokyo-night.webp) |
+| `matte-black`, minimal shape | `tokyo-night`, modern shape |
+| ![retro-night theme, retro shape](site/assets/img/showroom/04-retro-night.webp) | ![catppuccin theme, modern shape](site/assets/img/showroom/05-catppuccin.webp) |
+| `retro-night`, retro shape | `catppuccin`, modern shape |
+
 ## Install
 
-**On a blank machine**, boot the ISO ([iso/README.md](iso/README.md)). The installer
+**On a blank machine**, [download the ISO](https://github.com/senna1147/skuld/releases/download/v0.4.0/skuld-2026.12.16-x86_64.iso) (1.4 GB,
+[checksum](https://github.com/senna1147/skuld/releases/download/v0.4.0/skuld-2026.12.16-x86_64.iso.sha256)),
+write it to a USB stick and boot it ([guide](https://senna1147.github.io/skuld/docs/install.html)). The installer
 asks a handful of questions and leaves you with the desktop ready at first login:
 
 - **btrfs with a snapshot before every update**, each one bootable from the boot menu.
@@ -84,10 +88,10 @@ skuld doctor                # tells you what is wrong, exits 1 if anything is
 ## Themes and plugins
 
 **Themes** ([docs/themes.md](docs/themes.md)) restyle the whole desktop from one
-palette: Catppuccin (and Latte), Everforest, Gruvbox, Kanagawa, Matte Black, Nord,
-Osaka Jade, Rosé Pine, Tokyo Night and the Retro family, plus a wallpaper theme that
-takes its colours from whatever wallpaper you set. `skuld theme shape` changes the
-shape language (modern, minimal or retro) under any palette.
+palette. There are 19: Ardosia, Catppuccin (and Latte), Everforest, Gruvbox, Kanagawa,
+Matte Black, Minimal, Modern, Nord, Osaka Jade, Rosé Pine, Tokyo Night and the six of the
+Retro family. The wallpaper theme takes its colours from whatever wallpaper you set.
+`skuld theme shape` puts any palette in another shape: modern, minimal or retro.
 
 **Plugins** ([docs/plugins.md](docs/plugins.md)) each add one thing, usually a topbar
 module plus a keybind. Enable only what you use:
@@ -163,6 +167,9 @@ sending anything, run `./test/smoke.sh`. Plugins and themes are the easiest way 
 ## Credits
 
 Inspired by [Omarchy](https://github.com/omacom/omarchy) and [Ryoku](https://github.com/Ryoku-dev/ryoku).
+
+The wallpapers in the screenshots, except the one in `ardosia`, come from
+[Wallhaven](https://wallhaven.cc) and belong to their authors. They are not part of Skuld.
 
 ---
 

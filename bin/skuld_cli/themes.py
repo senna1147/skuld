@@ -435,134 +435,47 @@ def motion_css(t):
 
 
 def fastfetch_logo_svg(t):
-    """Theme-reactive 512x512 HD Skuld Monolith S SVG (G2 squircle fold + bold accent blade)."""
+    """The Skuld S in the theme's colours: two flat limbs and the accent blade between them."""
     c = t.colors
-    accent = c["accent"]
-    light = t.scheme == "light"
-    if light:
-        hi = mix_hex(c.get("text_bright", c["text"]), "#ffffff", 0.14)
-        mid = c.get("text_bright", c["text"])
-        lo = c["text"]
-        rim_op = "0.18"
-        glow_op1, glow_op2 = "0.30", "0.08"
-    else:
-        hi = mix_hex(c.get("text_bright", c["text"]), "#ffffff", 0.20)
-        mid = c.get("text_bright", c["text"])
-        lo = c.get("text_dim", c["text"])
-        rim_op = "0.42"
-        glow_op1, glow_op2 = "0.52", "0.16"
-
-    bounce = mix_hex(lo, accent, 0.28)
-    acc_hot = mix_hex(accent, "#ffffff", 0.42)
-    acc_deep = mix_hex(accent, "#000000", 0.22)
     limb = (
-        "M 388 80 L 202 80 C 146 80 122 104 122 160 L 122 210 "
-        "C 122 264 146 286 202 286 L 206 286 L 242 226 L 202 226 "
-        "C 186 226 180 220 180 204 L 180 160 C 180 144 186 138 202 138 "
-        "L 352 138 Z"
+        "M388 80H202C146 80 122 104 122 160V210C122 264 146 286 202 286H206L242 226H202"
+        "C186 226 180 220 180 204V160C180 144 186 138 202 138H352Z"
     )
+    ink = c.get("text_bright", c["text"])
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 56 352 400" width="512" height="512">\n'
-        '  <defs>\n'
-        '    <linearGradient id="skU" x1="15%" y1="6%" x2="88%" y2="92%">\n'
-        f'      <stop offset="0%" stop-color="{hi}"/>\n'
-        f'      <stop offset="62%" stop-color="{mid}"/>\n'
-        f'      <stop offset="100%" stop-color="{bounce}"/>\n'
-        '    </linearGradient>\n'
-        '    <linearGradient id="skL" x1="85%" y1="94%" x2="12%" y2="8%">\n'
-        f'      <stop offset="0%" stop-color="{hi}"/>\n'
-        f'      <stop offset="62%" stop-color="{mid}"/>\n'
-        f'      <stop offset="100%" stop-color="{bounce}"/>\n'
-        '    </linearGradient>\n'
-        '    <linearGradient id="skAcc" x1="15%" y1="0%" x2="85%" y2="100%">\n'
-        f'      <stop offset="0%" stop-color="{acc_hot}"/>\n'
-        f'      <stop offset="42%" stop-color="{accent}"/>\n'
-        f'      <stop offset="100%" stop-color="{acc_deep}"/>\n'
-        '    </linearGradient>\n'
-        '    <radialGradient id="skGlow" cx="50%" cy="50%" r="50%">\n'
-        f'      <stop offset="0%" stop-color="{accent}" stop-opacity="{glow_op1}"/>\n'
-        f'      <stop offset="48%" stop-color="{accent}" stop-opacity="{glow_op2}"/>\n'
-        f'      <stop offset="100%" stop-color="{accent}" stop-opacity="0"/>\n'
-        '    </radialGradient>\n'
-        f'    <clipPath id="skCU"><path d="{limb}"/></clipPath>\n'
-        f'    <clipPath id="skCL"><path d="{limb}" transform="rotate(180 256 256)"/></clipPath>\n'
-        '  </defs>\n'
-        '  <ellipse cx="256" cy="256" rx="112" ry="96" fill="url(#skGlow)"/>\n'
-        f'  <path d="{limb}" fill="url(#skU)"/>\n'
-        f'  <path d="{limb}" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-opacity="{rim_op}" clip-path="url(#skCU)"/>\n'
-        f'  <path d="{limb}" fill="url(#skL)" transform="rotate(180 256 256)"/>\n'
-        f'  <path d="{limb}" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-opacity="{rim_op}" transform="rotate(180 256 256)" clip-path="url(#skCL)"/>\n'
-        '  <polygon points="266,216 294,216 246,296 218,296" fill="url(#skAcc)"/>\n'
-        '  <polygon points="266,216 274,216 226,296 218,296" fill="#ffffff" opacity="0.45"/>\n'
+        f'  <path fill="{ink}" d="{limb}"/>\n'
+        f'  <path fill="{ink}" d="{limb}" transform="rotate(180 256 256)"/>\n'
+        f'  <path fill="{c["accent"]}" d="M266 216h28l-48 80h-28z"/>\n'
         '</svg>\n'
     )
 
 
 def fastfetch_logo_ascii(t):
-    """Theme-reactive 24-bit TrueColor Monolith S ASCII art for fastfetch (file-raw)."""
+    """The same S in half blocks for fastfetch (file-raw): limbs in the text colour, blade in the accent."""
     c = t.colors
-    accent = c["accent"]
-    light = t.scheme == "light"
-    bg = c["bg"]
-    if light:
-        hi = mix_hex(c.get("text_bright", c["text"]), "#ffffff", 0.12)
-        mid = c.get("text_bright", c["text"])
-        bounce = mix_hex(c["text"], accent, 0.34)
-        hot = mix_hex(accent, "#ffffff", 0.25)
-    else:
-        hi = mix_hex(c.get("text_bright", c["text"]), "#ffffff", 0.16)
-        mid = mix_hex(c.get("text_bright", c["text"]), c.get("text_dim", c["text"]), 0.42)
-        bounce = mix_hex(mid, accent, 0.36)
-        hot = mix_hex(accent, "#ffffff", 0.44)
-    mote = mix_hex(bg, accent, 0.52)
 
     def fg(hx):
         hx = hx.lstrip("#")
         return f"\x1b[38;2;{int(hx[0:2], 16)};{int(hx[2:4], 16)};{int(hx[4:6], 16)}m"
 
-    cmap = {"H": fg(hi), "M": fg(mid), "B": fg(bounce), "A": fg(accent), "G": fg(hot), ".": fg(mote)}
-    flip = {"▄": "▀", "▀": "▄", "█": "█", "·": "·", " ": " "}
-    top_g = [
+    ink, blade = fg(c.get("text_bright", c["text"])), fg(c["accent"])
+    flip = {"▄": "▀", "▀": "▄", "█": "█", " ": " "}
+    top = [
         "     ▄▄███████████████████▀ ",
         "   ▄█████████████████████▀  ",
         "  █████▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ",
         "  ████                      ",
-        "  ████              ·       ",
+        "  ████                      ",
         "  █████▄▄▄▄▄  ▄██           ",
         "   ▀███████  ███  ▄▄▄▄▄     ",
     ]
-    top_c = [
-        "     HHHHHHHHHHHHHHHHHHHHHH ",
-        "   HHHHHHHHHHHHHHHHHHHHHHH  ",
-        "  HHHHHMMMMMMMMMMMMMMMMM    ",
-        "  MMMM                      ",
-        "  MMMM              .       ",
-        "  MMMMMBBBBB  GAA           ",
-        "   BMMMMBBB  GAA  BBBBB     ",
-    ]
-    full_g = top_g + ["".join(flip[ch] for ch in reversed(top_g[6 - r])) for r in range(7)]
-    full_c = top_c + ["".join(reversed(top_c[6 - r])) for r in range(7)]
-    for r in (7, 8):
-        rc = list(full_c[r])
-        idxs = [i for i, ch in enumerate(rc) if ch in ("G", "A")]
-        for j, idx in enumerate(idxs):
-            rc[idx] = "G" if j == 0 else "A"
-        full_c[r] = "".join(rc)
-
+    spans = {5: (13, 18), 6: (12, 16), 7: (12, 16), 8: (10, 15)}  # the blade's columns, by row
+    rows = top + ["".join(flip[ch] for ch in reversed(row)) for row in reversed(top)]
     lines = []
-    for r in range(len(full_g)):
-        out, cur = [], None
-        for ch, tag in zip(full_g[r], full_c[r]):
-            if ch == " ":
-                out.append(" ")
-                continue
-            code = cmap.get(tag, cmap["M"])
-            if code != cur:
-                out.append(code)
-                cur = code
-            out.append(ch)
-        out.append("\x1b[0m")
-        lines.append("".join(out))
+    for r, row in enumerate(rows):
+        start, end = spans.get(r, (0, 0))
+        lines.append(f"{ink}{row[:start]}{blade}{row[start:end]}{ink}{row[end:]}\x1b[0m")
     return "\n".join(lines) + "\n"
 
 
