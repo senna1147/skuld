@@ -1,0 +1,9 @@
+description = "Tailscale VPN status and exit-node switcher (fuzzel) in the topbar"
+packages = ["tailscale", "fuzzel", "wl-clipboard", "libnotify", "python"]
+bin = ["skuld-tailscale"]
+
+[[waybar]]
+bar = "main"
+slot = "right"
+module = "custom/tailscale"
+before = "pulseaudio"

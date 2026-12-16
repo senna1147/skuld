@@ -1,0 +1,3 @@
+description = "Floating Markdown scratchpad notes in Ghostty on SUPER+ALT+N"
+packages = []
+bin = ["skuld-notes"]

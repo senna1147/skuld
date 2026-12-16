@@ -1,0 +1,11 @@
+// signal 18: `skuld-docker menu` refreshes the topbar count after container actions.
+{
+  "custom/docker": {
+    "exec": "@plugin@/bin/skuld-docker --waybar",
+    "return-type": "json",
+    "interval": 15,
+    "signal": 18,
+    "tooltip": true,
+    "on-click": "@plugin@/bin/skuld-docker menu"
+  }
+}

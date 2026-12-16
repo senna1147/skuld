@@ -1,0 +1,12 @@
+// signal 21: `skuld-tailscale toggle|menu` refreshes the topbar indicator at once.
+{
+  "custom/tailscale": {
+    "exec": "@plugin@/bin/skuld-tailscale --waybar",
+    "return-type": "json",
+    "interval": 15,
+    "signal": 21,
+    "tooltip": true,
+    "on-click": "@plugin@/bin/skuld-tailscale menu",
+    "on-click-right": "@plugin@/bin/skuld-tailscale toggle"
+  }
+}

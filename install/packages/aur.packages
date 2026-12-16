@@ -1,0 +1,6 @@
+# Skuld AUR packages: only what the defaults need and the official repos lack.
+# Installed by install/steps/20-aur.sh with yay (bootstrapped from yay-bin if no AUR
+# helper exists). Skipped entirely with SKULD_SKIP_AUR=1.
+
+# Cursor theme named in default/hypr/skuld.lua and gtk-settings.sh (Bibata-Modern-Classic).
+bibata-cursor-theme

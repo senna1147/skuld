@@ -1,0 +1,9 @@
+description = "Screen and region recorder (wf-recorder) with live topbar timer on SUPER+ALT+R"
+packages = ["wf-recorder", "slurp", "fuzzel", "wl-clipboard", "libnotify"]
+bin = ["skuld-record"]
+
+[[waybar]]
+bar = "main"
+slot = "right"
+module = "custom/screen-record"
+before = "pulseaudio"

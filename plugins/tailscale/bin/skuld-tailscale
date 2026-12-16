@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Tailscale VPN status and exit-node switcher for the Skuld topbar.
+
+Usage:
+  skuld-tailscale --waybar   emit JSON status for waybar (signal 21)
+  skuld-tailscale [menu]     open fuzzel menu (connect/disconnect/exit node/copy IP)
+  skuld-tailscale toggle     connect or disconnect
+  skuld-tailscale status     print concise status line
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+SIGNAL = 21
+
+
+def refresh_bar() -> None:
+    subprocess.run(
+        ["pkill", f"-RTMIN+{SIGNAL}", "waybar"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def notify(title: str, body: str = "", urgency: str = "normal") -> None:
+    if shutil.which("notify-send"):
+        subprocess.run(
+            ["notify-send", "-a", "skuld-tailscale", "-u", urgency, title, body],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+def run_ts(args: list[str], timeout: float = 5.0) -> subprocess.CompletedProcess | None:
+    if not shutil.which("tailscale"):
+        return None
+    try:
+        return subprocess.run(
+            ["tailscale", *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return None
+
+
+def fetch_status() -> dict:
+    proc = run_ts(["status", "--json"], timeout=3.0)
+    if proc is None:
+        return {"available": False, "state": "Unavailable", "ip": "", "host": "", "exit_node": "", "exit_nodes": [], "online_peers": 0}
+    raw = (proc.stdout or "").strip()
+    if not raw:
+        return {"available": True, "state": "Stopped", "ip": "", "host": "", "exit_node": "", "exit_nodes": [], "online_peers": 0}
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return {"available": True, "state": "Stopped", "ip": "", "host": "", "exit_node": "", "exit_nodes": [], "online_peers": 0}
+
+    state = data.get("BackendState") or "Stopped"
+    self_node = data.get("Self") or {}
+    ips = self_node.get("TailscaleIPs") or []
+    ip = ips[0] if ips else ""
+    host = self_node.get("HostName") or ""
+
+    peers = data.get("Peer") or {}
+    exit_nodes: list[dict] = []
+    online_peers = 0
+    active_exit_id = (data.get("ExitNodeStatus") or {}).get("ID") or ""
+    active_exit_name = ""
+
+    for peer in peers.values():
+        if not isinstance(peer, dict):
+            continue
+        if peer.get("Online"):
+            online_peers += 1
+        pname = peer.get("HostName") or (peer.get("DNSName") or "").split(".")[0] or "peer"
+        if active_exit_id and peer.get("ID") == active_exit_id:
+            active_exit_name = pname
+        if peer.get("ExitNodeOption"):
+            exit_nodes.append({
+                "name": pname,
+                "online": bool(peer.get("Online")),
+                "ip": (peer.get("TailscaleIPs") or [""])[0],
+            })
+
+    exit_nodes.sort(key=lambda n: (not n["online"], n["name"].lower()))
+    return {
+        "available": True,
+        "state": state,
+        "ip": ip,
+        "host": host,
+        "exit_node": active_exit_name,
+        "exit_nodes": exit_nodes,
+        "online_peers": online_peers,
+    }
+
+
+def waybar_payload(st: dict) -> dict:
+    if not st["available"]:
+        return {
+            "text": "󰖂",
+            "tooltip": "Tailscale not installed",
+            "class": "disconnected",
+        }
+    if st["state"] != "Running":
+        return {
+            "text": "󰖂",
+            "tooltip": f"Tailscale: {html.escape(st['state'])}\nClick: menu · Right-click: connect",
+            "class": "disconnected",
+        }
+
+    lines = [f"<b>Tailscale connected</b> ({html.escape(st['host'])})"]
+    if st["ip"]:
+        lines.append(f"IP: {html.escape(st['ip'])}")
+    if st["exit_node"]:
+        lines.append(f"Exit node: <b>{html.escape(st['exit_node'])}</b>")
+    lines.append(f"Peers online: {st['online_peers']}")
+    lines.append("Click: menu · Right-click: disconnect")
+
+    if st["exit_node"]:
+        return {
+            "text": f"󰖂 {st['exit_node']}",
+            "tooltip": "\n".join(lines),
+            "class": "exit-node",
+        }
+    return {
+        "text": "󰖂",
+        "tooltip": "\n".join(lines),
+        "class": "connected",
+    }
+
+
+def ts_action(args: list[str], ok_title: str, ok_body: str = "") -> int:
+    res = run_ts(args, timeout=15.0)
+    refresh_bar()
+    if res and res.returncode == 0:
+        notify(ok_title, ok_body, "low")
+        return 0
+    err = (res.stderr or res.stdout).strip() if res else "command timed out"
+    if "access denied" in err.lower() or "operator" in err.lower() or "root" in err.lower():
+        err = "Permission denied. Run once: sudo tailscale set --operator=$USER"
+    notify("Tailscale error", err, "critical")
+    print(f"skuld-tailscale: {err}", file=sys.stderr)
+    return 1
+
+
+def fuzzel_pick(items: list[str], prompt: str, placeholder: str) -> str | None:
+    if not shutil.which("fuzzel"):
+        print("skuld-tailscale: missing command 'fuzzel'", file=sys.stderr)
+        raise SystemExit(1)
+    state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    cfg = state / "skuld/fuzzel/fuzzel.ini"
+    cmd = ["fuzzel"]
+    if cfg.is_file():
+        cmd += ["--config", str(cfg)]
+    cmd += [
+        "--dmenu",
+        "--match-mode=fzf",
+        "--width=52",
+        f"--lines={min(max(len(items), 1), 12)}",
+        "--prompt", prompt,
+        "--placeholder", placeholder,
+    ]
+    proc = subprocess.run(cmd, input="\n".join(items) + "\n", capture_output=True, text=True)
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.strip() or None
+
+
+def cmd_toggle() -> int:
+    st = fetch_status()
+    if st["state"] == "Running":
+        return ts_action(["down"], "Tailscale disconnected")
+    return ts_action(["up"], "Tailscale connected")
+
+
+def cmd_menu() -> int:
+    st = fetch_status()
+    if not st["available"]:
+        notify("Tailscale unavailable", "Install tailscale package first", "critical")
+        return 1
+
+    options: list[str] = []
+    node_map: dict[str, str] = {}
+
+    if st["state"] == "Running":
+        options.append("Disconnect (tailscale down)")
+        if st["ip"]:
+            options.append(f"Copy IP ({st['ip']})")
+        if st["exit_node"]:
+            options.append(f"Clear exit node ({st['exit_node']})")
+        for n in st["exit_nodes"]:
+            dot = "●" if n["online"] else "○"
+            label = f"Exit node → {dot} {n['name']}"
+            options.append(label)
+            node_map[label] = n["ip"] or n["name"]
+    else:
+        options.append("Connect (tailscale up)")
+
+    picked = fuzzel_pick(options, "󰖂  ", f"tailscale ({st['state'].lower()})")
+    if not picked:
+        return 0
+
+    if picked.startswith("Connect"):
+        return ts_action(["up"], "Tailscale connected")
+    if picked.startswith("Disconnect"):
+        return ts_action(["down"], "Tailscale disconnected")
+    if picked.startswith("Copy IP") and st["ip"]:
+        if shutil.which("wl-copy"):
+            subprocess.run(["wl-copy"], input=st["ip"], text=True)
+            notify("Copied Tailscale IP", st["ip"], "low")
+        return 0
+    if picked.startswith("Clear exit node"):
+        return ts_action(["set", "--exit-node="], "Exit node cleared")
+    if picked in node_map:
+        target = node_map[picked]
+        return ts_action(["set", f"--exit-node={target}"], "Exit node active", picked)
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "menu"
+    if cmd in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if cmd == "--waybar":
+        print(json.dumps(waybar_payload(fetch_status()), ensure_ascii=False))
+        return 0
+    if cmd == "menu":
+        return cmd_menu()
+    if cmd == "toggle":
+        return cmd_toggle()
+    if cmd == "status":
+        st = fetch_status()
+        extra = f" exit={st['exit_node']}" if st["exit_node"] else ""
+        print(f"{st['state']} {st['ip']}{extra}".strip())
+        return 0 if st["state"] == "Running" else 1
+    print(f"skuld-tailscale: unknown command '{cmd}'", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

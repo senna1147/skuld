@@ -1,0 +1,15 @@
+/* Discreet topbar blue-light control: faint when off, warm tint when active. */
+#custom-night-light {
+  margin: 6px 5px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: alpha(@text, 0.06);
+  color: @text_faint;
+  transition: background 160ms ease, color 160ms ease;
+}
+#custom-night-light:hover { background: alpha(@text, 0.13); color: @text; }
+#custom-night-light.on {
+  background: alpha(@warn, 0.16);
+  color: @warn;
+}
+#custom-night-light.on:hover { background: alpha(@warn, 0.26); }

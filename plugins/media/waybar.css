@@ -1,0 +1,20 @@
+/* Invisible when nothing is playing; subtle accent pill while active. */
+#custom-media {
+  margin: 6px 5px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: alpha(@text, 0.06);
+  color: @text_dim;
+  transition: background 160ms ease, color 160ms ease;
+}
+#custom-media:hover { background: alpha(@text, 0.13); color: @text; }
+#custom-media.playing {
+  background: alpha(@accent, 0.14);
+  color: @text;
+}
+#custom-media.playing:hover { background: alpha(@accent, 0.24); }
+#custom-media.empty {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}

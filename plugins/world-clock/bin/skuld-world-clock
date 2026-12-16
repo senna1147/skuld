@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""World clocks for the Skuld desktop bar and terminal.
+
+Usage:
+  skuld-world-clock --waybar   emit JSON line for the desktop waybar widget
+  skuld-world-clock [list]     print configured timezones with local offset
+
+Config (optional): ~/.config/skuld/world-clock.txt
+  One entry per line: `LABEL Area/Location` or `Area/Location` (# comments allowed).
+  Default: UTC, America/New_York (NYC), Europe/London (LON), Asia/Tokyo (TYO).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import sys
+from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+DEFAULT_ZONES = [
+    ("UTC", "UTC"),
+    ("NYC", "America/New_York"),
+    ("LON", "Europe/London"),
+    ("TYO", "Asia/Tokyo"),
+]
+
+CONFIG_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "skuld/world-clock.txt"
+
+
+def load_zones() -> list[tuple[str, str]]:
+    if not CONFIG_FILE.is_file():
+        return list(DEFAULT_ZONES)
+    zones: list[tuple[str, str]] = []
+    for raw in CONFIG_FILE.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) == 1:
+            tz = parts[0]
+            label = tz.split("/")[-1].replace("_", " ")[:4].upper()
+        else:
+            label, tz = parts[0], parts[1]
+        zones.append((label, tz))
+    return zones or list(DEFAULT_ZONES)
+
+
+def render_entries() -> list[dict]:
+    now_local = dt.datetime.now().astimezone()
+    local_off = now_local.utcoffset() or dt.timedelta(0)
+    out: list[dict] = []
+    for label, tz_name in load_zones():
+        try:
+            tz = ZoneInfo(tz_name)
+        except ZoneInfoNotFoundError:
+            continue
+        now_tz = now_local.astimezone(tz)
+        tz_off = now_tz.utcoffset() or dt.timedelta(0)
+        diff_h = (tz_off - local_off).total_seconds() / 3600.0
+        if abs(diff_h) < 0.01:
+            delta = "local"
+        elif diff_h.is_integer():
+            delta = f"{int(diff_h):+d}h"
+        else:
+            delta = f"{diff_h:+.1f}h"
+        out.append({
+            "label": label,
+            "tz": tz_name,
+            "time": now_tz.strftime("%H:%M"),
+            "date": now_tz.strftime("%a %d %b"),
+            "delta": delta,
+        })
+    return out
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "list"
+    if cmd in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    entries = render_entries()
+    if cmd == "--waybar":
+        text = "  ·  ".join(f"{e['label']} {e['time']}" for e in entries)
+        print(json.dumps({"text": text, "class": "ok" if text else "empty"}, ensure_ascii=False))
+        return 0
+    if cmd == "list":
+        for e in entries:
+            print(f"{e['label']:<6} {e['time']}  ({e['date']})  {e['delta']:<6}  {e['tz']}")
+        return 0
+    print(f"skuld-world-clock: unknown command '{cmd}'", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

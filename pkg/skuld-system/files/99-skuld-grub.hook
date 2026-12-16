@@ -1,0 +1,10 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/bin/grub-mkconfig
+
+[Action]
+Description = Keeping the GRUB menu to one Skuld entry...
+When = PostTransaction
+Exec = /usr/lib/skuld/grub-single-entry

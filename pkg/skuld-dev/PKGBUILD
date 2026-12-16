@@ -1,0 +1,13 @@
+# Meta package generated from install/packages/dev.packages: one source of truth for the
+# package lists. Built by pkg/build.sh (exports SKULD_SRC and SKULD_PKGVER).
+pkgname=skuld-dev
+pkgver=${SKULD_PKGVER:?run pkg/build.sh}
+pkgrel=1
+pkgdesc="Skuld developer toolkit"
+arch=(any)
+url="https://github.com/senna1147/skuld"
+license=(MIT)
+options=(!strip !debug)
+depends=( $(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "${SKULD_SRC:?}/install/packages/dev.packages"))
+
+package() { :; }

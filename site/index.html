@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skuld Linux</title>
+<meta name="description" content="A developer Linux, with as little as possible on top: Arch, a tiled Hyprland desktop, 18 themes, 15 plugins and bootable snapshots.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f4f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2328" media="(prefers-color-scheme: dark)">
+<script>
+/* Light or dark mode, set before the first paint: the saved choice, or the system's. */
+(function (d, mode) {
+  if (!window.CSS || !CSS.supports("color", "light-dark(#000, #fff)")) return;
+  try { mode = localStorage.getItem("skuld-mode"); } catch (e) { /* storage blocked */ }
+  if (mode !== "light" && mode !== "dark") mode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  d.documentElement.dataset.mode = d.querySelector('meta[name="color-scheme"]').content = mode;
+  d.querySelectorAll('meta[name="theme-color"]').forEach(function (m, i) { m.media = (mode === "dark") === (i === 1) ? "all" : "not all"; });
+})(document);
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/css/skuld.css?v=0.4.0">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Skuld Linux">
+<meta property="og:description" content="A developer Linux, with as little as possible on top: Arch, a tiled Hyprland desktop, 18 themes, 15 plugins and bootable snapshots.">
+<meta property="og:image" content="https://senna1147.github.io/skuld/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="container head-inner">
+    <a class="brand" href="index.html" aria-label="Skuld, home"><svg viewBox="118 76 276 360" aria-hidden="true"><path fill="currentColor" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="currentColor" transform="rotate(180 256 256)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--slash)" d="M266 216h28l-48 80h-28z"/></svg><span>skuld</span></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div class="menu" id="menu">
+      <nav class="nav" aria-label="Main">
+        <a href="docs/index.html">Docs</a>
+        <a href="themes.html">Themes</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="https://github.com/senna1147/skuld">GitHub</a>
+      </nav>
+      <div class="nav-tools"><button class="theme-toggle" type="button" data-mode-toggle aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.8 8.8 0 1 1 9.4 3.5a7.2 7.2 0 0 0 11.1 11.1z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5M4.6 4.6l2.5 2.5M16.9 16.9l2.5 2.5M19.4 4.6l-2.5 2.5M7.1 16.9l-2.5 2.5"/></svg></button></div>
+    </div>
+    <a class="btn btn-sm" href="docs/install.html">Install</a>
+  </div>
+</header>
+
+<main id="main" class="paper">
+  <div class="sheet" data-stage>
+    <canvas role="img" aria-label="A machine of wheels, belts and gears drawn on graph paper, with tiled windows over it. Clicking a window splits it."></canvas>
+  <section class="hero">
+    <h1>A developer Linux, with as little as possible on top.</h1>
+    <div>
+      <p class="lead">Arch with Hyprland, Ghostty and fish already set up. 18&nbsp;themes, 15&nbsp;plugins, and one command, <code>skuld</code>, to manage them.</p>
+      <div class="actions">
+        <a class="btn" href="#install">Install on Arch</a>
+        <a class="btn line" href="docs/index.html">Read the docs</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage" aria-label="Try tiling, themes and shapes">
+      <div class="room" data-room></div>
+    <div class="stage-bar">
+      <div class="set">
+        <button class="key" type="button" data-stage-open>Open window</button>
+        <button class="key" type="button" data-stage-close>Close window</button>
+      </div>
+      <div class="set" role="group" aria-label="Shape"><span>Shape</span>
+        <button class="key" type="button" data-stage-shape="minimal" aria-pressed="true">minimal</button>
+        <button class="key" type="button" data-stage-shape="modern" aria-pressed="false">modern</button>
+        <button class="key" type="button" data-stage-shape="retro" aria-pressed="false">retro</button>
+      </div>
+      <div class="set" role="group" aria-label="Theme" data-stage-themes><span>Theme</span></div>
+      <div class="stage-cmd"><code id="stage-cmd" data-stage-cmd>skuld theme menu</code><button class="copy" type="button" data-copy-from="#stage-cmd">Copy</button></div>
+    </div>
+  </section>
+  </div>
+
+  <section class="band" id="layers">
+    <div class="intro">
+      <h2>Updates never touch what you changed.</h2>
+      <p class="lead">Skuld's files and yours are in separate folders. <code>skuld apply</code> puts yours on top.</p>
+    </div>
+    <div class="sum">
+      <div><dl class="settings"><div class="base"><dt>Theme</dt><dd>minimal</dd></div><div class="base"><dt>Browser</dt><dd>brave</dd></div><div class="base"><dt>Terminal</dt><dd>ghostty</dd></div><div class="base"><dt>Files</dt><dd>luciole</dd></div></dl><h3>Skuld's defaults</h3><code>/usr/share/skuld</code><p>Replaced on every update.</p></div>
+      <i aria-label="plus">+</i>
+      <div><dl class="settings"><div class="mine"><dt>Theme</dt><dd>nord</dd></div><div class="mine"><dt>Browser</dt><dd>firefox</dd></div><div class="empty"><dt>Terminal</dt><dd><span class="visually-hidden">not changed</span></dd></div><div class="empty"><dt>Files</dt><dd><span class="visually-hidden">not changed</span></dd></div></dl><h3>Your changes</h3><code>~/.config/skuld</code><p>Updates never write here.</p></div>
+      <i aria-label="equals">=</i>
+      <div><dl class="settings"><div class="mine"><dt>Theme</dt><dd>nord</dd></div><div class="mine"><dt>Browser</dt><dd>firefox</dd></div><div class="base"><dt>Terminal</dt><dd>ghostty</dd></div><div class="base"><dt>Files</dt><dd>luciole</dd></div></dl><h3>Your desktop</h3><code>~/.local/state/skuld</code><p>Generated from the other two.</p></div>
+    </div>
+  </section>
+
+  <section class="band" id="screens">
+    <div class="intro">
+      <h2>One command changes every colour on screen.</h2>
+      <p class="lead">Windows, bar, terminal, GTK and Qt apps, notifications and lock screen. <a href="themes.html">See all 18 themes</a>.</p>
+    </div>
+    <div class="quilt" data-quilt>
+      <button type="button" class="main" style="order:0" aria-pressed="true" data-full="assets/img/showroom/03-amber.webp" data-name="matte-black, minimal shape" data-cmd="skuld theme set matte-black --shape minimal"><img src="assets/img/showroom/03-amber.webp" srcset="assets/img/showroom/03-amber-thumb.webp 420w, assets/img/showroom/03-amber.webp 1920w" sizes="(max-width: 639px) 100vw, (max-width: 1023px) 66vw, 830px" width="1920" height="1080" alt="Skuld desktop in the matte-black theme, minimal shape"></button>
+      <button type="button" style="order:1" aria-pressed="false" data-full="assets/img/showroom/01-nord.webp" data-name="nord, modern shape" data-cmd="skuld theme set nord --shape modern"><img src="assets/img/showroom/01-nord.webp" srcset="assets/img/showroom/01-nord-thumb.webp 420w, assets/img/showroom/01-nord.webp 1920w" sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 410px" width="1920" height="1080" loading="lazy" alt="Skuld desktop in the nord theme, modern shape"></button>
+      <button type="button" style="order:2" aria-pressed="false" data-full="assets/img/showroom/02-rose.webp" data-name="rose-pine, modern shape" data-cmd="skuld theme set rose-pine --shape modern"><img src="assets/img/showroom/02-rose.webp" srcset="assets/img/showroom/02-rose-thumb.webp 420w, assets/img/showroom/02-rose.webp 1920w" sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 410px" width="1920" height="1080" loading="lazy" alt="Skuld desktop in the rose-pine theme, modern shape"></button>
+      <button type="button" style="order:3" aria-pressed="false" data-full="assets/img/showroom/04-tokyo.webp" data-name="tokyo-night, minimal shape" data-cmd="skuld theme set tokyo-night --shape minimal"><img src="assets/img/showroom/04-tokyo.webp" srcset="assets/img/showroom/04-tokyo-thumb.webp 420w, assets/img/showroom/04-tokyo.webp 1920w" sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 410px" width="1920" height="1080" loading="lazy" alt="Skuld desktop in the tokyo-night theme, minimal shape"></button>
+      <button type="button" style="order:4" aria-pressed="false" data-full="assets/img/showroom/05-cyber.webp" data-name="catppuccin, modern shape" data-cmd="skuld theme set catppuccin --shape modern"><img src="assets/img/showroom/05-cyber.webp" srcset="assets/img/showroom/05-cyber-thumb.webp 420w, assets/img/showroom/05-cyber.webp 1920w" sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 410px" width="1920" height="1080" loading="lazy" alt="Skuld desktop in the catppuccin theme, modern shape"></button>
+      <button type="button" style="order:5" aria-pressed="false" data-full="assets/img/showroom/06-retro.webp" data-name="retro-ambar, retro shape" data-cmd="skuld theme set retro-ambar --shape retro"><img src="assets/img/showroom/06-retro.webp" srcset="assets/img/showroom/06-retro-thumb.webp 420w, assets/img/showroom/06-retro.webp 1920w" sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 410px" width="1920" height="1080" loading="lazy" alt="Skuld desktop in the retro-ambar theme, retro shape"></button>
+    </div>
+    <div class="caption"><strong data-shot-name>matte-black, minimal shape</strong><code data-shot-cmd id="shot-cmd">skuld theme set matte-black --shape minimal</code><button class="copy" type="button" data-copy-from="#shot-cmd">Copy</button></div>
+  </section>
+
+  <section class="band" id="keys">
+    <div class="intro">
+      <h2>Nine shortcuts to start with.</h2>
+      <p class="lead"><code>SUPER</code> + <code>/</code> searches the full list. <a href="docs/usage.html">More in the docs</a>.</p>
+    </div>
+    <ul class="keys">
+      <li><span class="combo"><kbd class="mod">SUPER</kbd><kbd>Return</kbd></span><span>Terminal</span></li>
+      <li><span class="combo"><kbd class="mod">SUPER</kbd><kbd>Space</kbd></span><span>App launcher</span></li>
+      <li><span class="combo"><kbd class="mod">SUPER</kbd><kbd>/</kbd></span><span>Search every shortcut, live</span></li>
+      <li><span class="combo"><kbd class="mod">SUPER</kbd><kbd>T</kbd></span><span>Choose a theme</span></li>
+      <li><span class="combo"><kbd class="mod">SUPER</kbd><kbd>ALT</kbd><kbd>T</kbd></span><span>Choose a shape</span></li>
+      <li><span class="combo"><kbd class="mod">SUPER</kbd><kbd>SHIFT</kbd><kbd>W</kbd></span><span>Wallpaper grid</span></li>
+      <li><span class="combo"><kbd class="mod">SUPER</kbd><kbd>1 – 9</kbd></span><span>Go to a workspace</span></li>
+      <li><span class="combo"><kbd class="mod">SUPER</kbd><kbd>ALT</kbd><kbd>Space</kbd></span><span>Skuld menu: apps, plugins, setup</span></li>
+      <li><span class="combo"><kbd class="mod">SUPER</kbd><kbd>Q</kbd></span><span>Close the window</span></li>
+    </ul>
+  </section>
+
+  <section class="band" id="base">
+    <div class="intro">
+      <h2>81 packages in the base.</h2>
+    </div>
+    <div class="packs">
+      <div><h3>Desktop <span>18</span></h3><ul><li>hyprland</li><li>hyprlock</li><li>hypridle</li><li>hyprpolkitagent</li><li>hyprpicker</li><li>xdg-desktop-portal-hyprland</li><li>xdg-desktop-portal-gtk</li><li>greetd</li><li>greetd-tuigreet</li><li>waybar</li><li>awww</li><li>swaybg</li><li>fuzzel</li><li>swaync</li><li>libnotify</li><li>gtk4</li><li>python-gobject</li><li>brightnessctl</li></ul></div>
+      <div><h3>Terminal <span>15</span></h3><ul><li>ghostty</li><li>fish</li><li>starship</li><li>neovim</li><li>tmux</li><li>ripgrep</li><li>fd</li><li>fzf</li><li>bat</li><li>eza</li><li>zoxide</li><li>btop</li><li>fastfetch</li><li>trash-cli</li><li>man-db</li></ul></div>
+      <div><h3>Development <span>13</span></h3><ul><li>base-devel</li><li>git</li><li>git-delta</li><li>github-cli</li><li>lazygit</li><li>openssh</li><li>mise</li><li>direnv</li><li>chezmoi</li><li>python</li><li>jq</li><li>curl</li><li>unzip</li></ul></div>
+      <div><h3>Sound and network <span>14</span></h3><ul><li>pipewire</li><li>pipewire-pulse</li><li>pipewire-alsa</li><li>wireplumber</li><li>pavucontrol</li><li>playerctl</li><li>alsa-ucm-conf</li><li>mpv</li><li>networkmanager</li><li>network-manager-applet</li><li>wireless-regdb</li><li>bluez</li><li>bluez-utils</li><li>blueman</li></ul></div>
+      <div><h3>Files and capture <span>9</span></h3><ul><li>luciole</li><li>gvfs</li><li>udisks2</li><li>grim</li><li>slurp</li><li>satty</li><li>wl-clipboard</li><li>cliphist</li><li>imagemagick</li></ul></div>
+      <div><h3>Look <span>12</span></h3><ul><li>adw-gtk-theme</li><li>papirus-icon-theme</li><li>bibata-cursor-theme</li><li>ttf-ibm-plex</li><li>inter-font</li><li>ttf-nerd-fonts-symbols</li><li>ttf-nerd-fonts-symbols-mono</li><li>noto-fonts</li><li>noto-fonts-emoji</li><li>qt5-wayland</li><li>qt6-wayland</li><li>plasma-workspace</li></ul></div>
+    </div>
+  </section>
+
+  <section class="band" id="plugins">
+    <div class="intro">
+      <h2>15 plugins.</h2>
+      <p class="lead">Weather and clipboard are on from the start. <code>skuld plugin add</code> turns on the others. <a href="plugins.html">How plugins work</a>.</p>
+    </div>
+    <dl class="plugs">
+      <div><dt>clipboard</dt><dd>Clipboard history with a fuzzel picker, on SUPER+V.</dd></div>
+      <div><dt>emoji</dt><dd>Emoji and Nerd Font icon picker.</dd></div>
+      <div><dt>ocr</dt><dd>Select part of the screen, get its text.</dd></div>
+      <div><dt>screen-record</dt><dd>Record the screen or a region.</dd></div>
+      <div><dt>scratch-notes</dt><dd>A floating Markdown scratchpad.</dd></div>
+      <div><dt>docker</dt><dd>Containers in the topbar: start, stop, logs, shell.</dd></div>
+      <div><dt>github</dt><dd>Notifications and review requests.</dd></div>
+      <div><dt>ports</dt><dd>See which dev server holds a port, and stop it.</dd></div>
+      <div><dt>tailscale</dt><dd>VPN status and exit nodes.</dd></div>
+      <div><dt>pomodoro</dt><dd>Focus timer that silences notifications.</dd></div>
+      <div><dt>media</dt><dd>What is playing, in the topbar.</dd></div>
+      <div><dt>night-light</dt><dd>Blue-light filter you scroll to adjust.</dd></div>
+      <div><dt>caffeine</dt><dd>Keeps the screen awake.</dd></div>
+      <div><dt>weather</dt><dd>Current conditions on the desktop.</dd></div>
+      <div><dt>world-clock</dt><dd>Other time zones on the desktop.</dd></div>
+    </dl>
+  </section>
+
+  <section class="band" id="undo">
+    <div class="intro">
+      <h2>Undo a bad update with a reboot.</h2>
+      <p class="lead">For systems installed from the ISO, which use btrfs.</p>
+    </div>
+    <ol class="undo">
+      <li><svg viewBox="0 0 340 236" role="img" aria-label="A desktop with three windows, and a copy of it behind"><g transform="translate(28 28)"><path fill="var(--i)" d="M0 0h312v208H0z"/><path fill="var(--paper)" d="M6 6h300v196H6z"/><path fill="var(--t)" d="M14 14h284v180H14z"/></g><path fill="var(--i)" d="M0 0h312v208H0z"/><path fill="var(--t)" d="M8 8h296v192H8z"/><g transform="translate(8 8)"><path fill="var(--w)" d="M0 0h296v18H0z"/><path fill="var(--i)" d="M8 5h22v8H8zM132 5h32v8h-32zM258 5h30v8h-30z"/></g><g transform="translate(20 44)"><path fill="var(--i)" d="M0 0h132v140H0z"/><g transform="translate(66 70) scale(0.2614) translate(-256 -256)"><path fill="var(--w)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--w)" transform="rotate(180 256 256)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--t)" d="M266 216h28l-48 80h-28z"/></g></g><g transform="translate(160 44)"><path fill="var(--w)" d="M0 0h132v66H0z"/><path fill="none" stroke="var(--i)" stroke-width="7" d="M14 18h62M14 34h92M14 50h44"/></g><g transform="translate(160 118)"><path fill="var(--t)" d="M0 0h132v66H0z"/><g fill="none" stroke="var(--i)" stroke-width="3"><circle cx="66" cy="33" r="26"/><circle cx="66" cy="33" r="5"/><path d="M66 7v52M40 33h52M47.600 14.600l36.800 36.800M84.400 14.600L47.600 51.400"/></g></g></svg><h3>A copy is saved</h3><p><code>skuld update</code> takes a snapshot first.</p></li>
+      <li><svg viewBox="0 0 340 236" role="img" aria-label="The same desktop in pieces: the bar snapped and the windows fallen over"><path fill="var(--i)" d="M0 0h312v208H0z"/><path fill="var(--slash)" d="M8 8h296v192H8z"/><clipPath id="scr"><path d="M8 8h296v192H8z"/></clipPath><g clip-path="url(#scr)"><g transform="translate(8 8)"><path fill="var(--w)" d="M0 0h150l-14 18H0z"/><path fill="var(--i)" d="M8 5h22v8H8z"/></g><g transform="translate(170 20) rotate(14)"><path fill="var(--w)" d="M14 0h132v18H0z"/><path fill="var(--i)" d="M100 5h30v8h-30z"/></g><g transform="translate(60 66) rotate(24)"><path fill="var(--i)" d="M0 0h132v140H0z"/><g transform="translate(66 70) scale(0.2614) translate(-256 -256)"><path fill="var(--w)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--w)" transform="rotate(180 256 256)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--t)" d="M266 216h28l-48 80h-28z"/></g></g><g transform="translate(176 166) rotate(-9)"><path fill="var(--t)" d="M0 0h132v66H0z"/><g fill="none" stroke="var(--i)" stroke-width="3"><circle cx="66" cy="33" r="26"/><circle cx="66" cy="33" r="5"/><path d="M66 7v52M40 33h52M47.600 14.600l36.800 36.800M84.400 14.600L47.600 51.400"/></g></g><g transform="translate(176 92) rotate(17)"><path fill="var(--w)" d="M0 0h132v66H0z"/><path fill="none" stroke="var(--i)" stroke-width="7" d="M14 18h62M14 34h92M14 50h44"/></g></g></svg><h3>The update breaks it</h3><p>Restart the machine.</p></li>
+      <li><svg viewBox="0 0 340 236" role="img" aria-label="The boot menu, with Skuld snapshot 12 selected"><path fill="var(--panel)" d="M0 0h312v208H0z"/><path fill="var(--panel)" d="M8 8h296v192H8z"/><text x="32" y="50" fill="var(--on-panel)" font-family="IBM Plex Mono, monospace" font-weight="500" font-size="21">Skuld</text><path fill="var(--on-panel)" d="M20 66h272v38H20z"/><text x="32" y="92" fill="var(--panel)" font-family="IBM Plex Mono, monospace" font-weight="500" font-size="21">Skuld snapshot 12</text><text x="32" y="134" fill="var(--on-panel)" font-family="IBM Plex Mono, monospace" font-weight="500" font-size="21">Skuld snapshot 11</text><text x="32" y="176" fill="var(--on-panel)" font-family="IBM Plex Mono, monospace" font-weight="500" font-size="21">Skuld snapshot 10</text><path fill="none" stroke="var(--i)" stroke-width="8" d="M4 4h304v200H4z"/></svg><h3>Pick the copy at boot</h3><p>The menu lists the last five snapshots.</p></li>
+      <li><svg viewBox="0 0 340 236" role="img" aria-label="The first desktop again, with its three windows in place"><path fill="var(--i)" d="M0 0h312v208H0z"/><path fill="var(--t)" d="M8 8h296v192H8z"/><g transform="translate(8 8)"><path fill="var(--w)" d="M0 0h296v18H0z"/><path fill="var(--i)" d="M8 5h22v8H8zM132 5h32v8h-32zM258 5h30v8h-30z"/></g><g transform="translate(20 44)"><path fill="var(--i)" d="M0 0h132v140H0z"/><g transform="translate(66 70) scale(0.2614) translate(-256 -256)"><path fill="var(--w)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--w)" transform="rotate(180 256 256)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--t)" d="M266 216h28l-48 80h-28z"/></g></g><g transform="translate(160 44)"><path fill="var(--w)" d="M0 0h132v66H0z"/><path fill="none" stroke="var(--i)" stroke-width="7" d="M14 18h62M14 34h92M14 50h44"/></g><g transform="translate(160 118)"><path fill="var(--t)" d="M0 0h132v66H0z"/><g fill="none" stroke="var(--i)" stroke-width="3"><circle cx="66" cy="33" r="26"/><circle cx="66" cy="33" r="5"/><path d="M66 7v52M40 33h52M47.600 14.600l36.800 36.800M84.400 14.600L47.600 51.400"/></g></g></svg><h3>Back as it was</h3><p><code>sudo skuld-snapshot rollback</code> makes it permanent.</p></li>
+    </ol>
+  </section>
+
+  <section class="band" id="install">
+    <div class="intro"><h2>Install Skuld</h2></div>
+    <div class="ways">
+      <div>
+        <h3>On the Arch system you already run</h3>
+        <p>Run it as your normal user. Files you already have in <code>~/.config</code> are kept.</p>
+        <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/senna1147/skuld/main/install.sh | bash</code><button class="copy" type="button" data-copy-text="curl -fsSL https://raw.githubusercontent.com/senna1147/skuld/main/install.sh | bash">Copy</button></div>
+        <p>To only see what it would do, end the line with <code>SKULD_DRY_RUN=1 bash</code>.</p>
+      </div>
+      <div>
+        <h3>On a blank machine</h3>
+        <p>The installer sets up encryption, dual boot, Wi-Fi and drivers. There is no image to download yet; you build it with Docker or Podman.</p>
+        <p><a class="btn line" href="docs/install.html#iso">ISO guide</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="questions">
+    <div class="faq">
+      <div><h3>Is it still Arch underneath?</h3><p>Yes. pacman and the AUR work as usual. Skuld adds one signed repository, <code>[skuld]</code>.</p></div>
+      <div><h3>Which keyboard layout does it use?</h3><p>US. Pick another in the installer, or later with <code>skuld keyboard menu</code>.</p></div>
+      <div><h3>Can I bring my own dotfiles?</h3><p><code>skuld dotfiles &lt;git-url&gt;</code> applies your repository with chezmoi.</p></div>
+      <div><h3>Can I keep Windows on the same disk?</h3><p>Yes. Shrink its partition in Windows first, then choose <code>alongside</code> in the installer. <a href="docs/install.html#iso">ISO guide</a>.</p></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="index.html"><svg viewBox="118 76 276 360" aria-hidden="true"><path fill="currentColor" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="currentColor" transform="rotate(180 256 256)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--slash)" d="M266 216h28l-48 80h-28z"/></svg><span>skuld</span></a>
+        <p>Made by <a href="https://github.com/senna1147">João Marco</a> in Brazil.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Docs</h4>
+        <a href="docs/index.html">Overview</a>
+        <a href="docs/install.html">Install</a>
+        <a href="docs/usage.html">Using Skuld</a>
+        <a href="themes.html">Themes</a>
+        <a href="plugins.html">Plugins</a>
+      </div>
+      <div class="foot-col">
+        <h4>Project</h4>
+        <a href="https://github.com/senna1147/skuld">GitHub</a>
+        <a href="https://github.com/senna1147/skuld/releases">Releases</a>
+        <a href="https://github.com/senna1147/skuld/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+        <a href="https://github.com/senna1147/skuld/tree/main/registry">Plugin registry</a>
+        <a href="https://github.com/senna1147/skuld-dotfiles">Dotfiles</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>Skuld Linux 0.4.0</span>
+      <a href="https://github.com/senna1147/skuld/blob/main/LICENSE">MIT License</a>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/themes-data.js?v=0.4.0"></script>
+<script src="assets/js/machine.js?v=0.4.0"></script>
+<script src="assets/js/site.js?v=0.4.0"></script>
+<script src="assets/js/theme.js?v=0.4.0"></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""skuld: themes and plugins for a minimal Hyprland + waybar desktop.
+
+skuld merges the project defaults ($SKULD_PATH/default), the user's overrides
+(~/.config/skuld, ~/.config/<app>), the enabled plugins and the active theme, and
+writes the result to ~/.local/state/skuld, which is what waybar, Hyprland and the
+other apps actually load. Nothing in ~/.config is rewritten.
+
+  skuld plugin list                 list plugins and which are enabled
+  skuld plugin add <name|id|git-url>   enable (cloning it first if it is a URL or registry id)
+  skuld plugin remove <name>        disable
+  skuld plugin new <name>           create a plugin skeleton
+  skuld plugin update [name]        refresh plugins that came from a URL or the registry
+  skuld theme list|current|set <name> [--shape s]|next|menu|shape [s]   theme and shape (bar, windows, terminal, GTK, Qt, lock)
+  skuld wallpaper list|next|prev|random|menu|set <file>   switch wallpaper (visual grid or CLI)
+  skuld apply                       regenerate configs and reload the desktop
+  skuld session start               start wallpaper, bars and notifications (Hyprland autostart)
+  skuld bar restart                 kill and restart the bars with the generated config
+  skuld doctor                      check dependencies and fragments
+  skuld apps list|add <app...>|menu   recommended apps, by category (SUPER+ALT+Space, Install)
+  skuld artcraft list|add <app...|all>|menu   optional ArtCraft creative apps (GitHub releases)
+  skuld menu                        hierarchical Skuld menu (SUPER+ALT+Space)
+  skuld power [lock|suspend|logout|reboot|shutdown]   power menu (SUPER+SHIFT+E)
+  skuld keybinds                    searchable live Hyprland shortcuts (SUPER+/)
+  skuld keyboard [show|set <keymap>|menu]   keyboard layout (US is the default)
+  skuld osd volume|brightness [delta]   adjust volume/brightness with OSD notification
+  skuld screensaver [start|stop|list|menu] [--effect e]   Omarchy-style animated screensaver
+  skuld agents [--force]            Claude Code skills and MCP servers for skuld and ArtCraft
+  skuld update | migrate | hook <event> | dotfiles [git-url] | welcome | version
+"""
+import argparse
+import signal
+import sys
+
+# `skuld theme list | head` and `| grep -q` close the pipe early: exit quietly, like other
+# command-line tools, instead of a BrokenPipeError traceback.
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from skuld_cli.core import Problem, cmd_hook, cmd_version, warn
+from skuld_cli.apply import cmd_apply, cmd_bar, cmd_session, cmd_welcome
+from skuld_cli.apps import cmd_apps, cmd_artcraft
+from skuld_cli.browser import BROWSERS, cmd_browser
+from skuld_cli.desktop import cmd_keybinds, cmd_menu, cmd_osd, cmd_power
+from skuld_cli.keyboard import cmd_keyboard
+from skuld_cli.plugins import SLOTS, cmd_add, cmd_list, cmd_new, cmd_plugin_update, cmd_remove
+from skuld_cli.screensaver import EFFECTS as SCREENSAVER_EFFECTS, cmd_screensaver
+from skuld_cli.system import cmd_agents, cmd_dev, cmd_doctor, cmd_dotfiles, cmd_migrate, cmd_update
+from skuld_cli.themes import cmd_theme, cmd_wallpaper
+
+def main():
+    ap = argparse.ArgumentParser(prog="skuld", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser("apply", help="regenerate configs and reload the desktop")
+    a.add_argument("--no-reload", action="store_true", help="only regenerate")
+    a.set_defaults(fn=cmd_apply)
+
+    b = sub.add_parser("bar", help="control the bars")
+    b.add_argument("action", choices=["restart"])
+    b.set_defaults(fn=cmd_bar)
+
+    sub.add_parser("doctor", help="check dependencies and fragments").set_defaults(fn=cmd_doctor)
+
+    u = sub.add_parser("update", help="update the project checkout, migrate, apply")
+    u.add_argument("--check", action="store_true", help="print waybar JSON if a Skuld update is available")
+    u.add_argument("--terminal", action="store_true", help="run `skuld update` in a new terminal window")
+    u.set_defaults(fn=cmd_update)
+    sub.add_parser("version", help="print the skuld version").set_defaults(fn=cmd_version)
+    x = sub.add_parser("migrate", help="run pending migrations")
+    x.add_argument("--pending", action="store_true", help="only list them")
+    x.add_argument("--seed", action="store_true", help="mark all as done (fresh install)")
+    x.set_defaults(fn=cmd_migrate)
+    x = sub.add_parser("hook", help="run a user hook")
+    x.add_argument("event")
+    x.set_defaults(fn=cmd_hook)
+    x = sub.add_parser("dotfiles", help="show or set and apply the personal dotfiles repo")
+    x.add_argument("url", nargs="?")
+    x.set_defaults(fn=cmd_dotfiles)
+    x = sub.add_parser("apps", help="recommended apps, by category")
+    x.add_argument("action", choices=["list", "add", "menu"])
+    x.add_argument("apps", nargs="*", help="app ids from `skuld apps list`")
+    x.set_defaults(fn=cmd_apps)
+    x = sub.add_parser("browser", help="open the default browser, show it, or set it")
+    x.add_argument("action", nargs="?", default="open", choices=["open", "show", "set"])
+    x.add_argument("name", nargs="?", help=f"with set: {', '.join(BROWSERS)}; with open: a URL")
+    x.set_defaults(fn=cmd_browser)
+    x = sub.add_parser("artcraft", help="optional ArtCraft creative apps")
+    x.add_argument("action", choices=["list", "add", "menu"])
+    x.add_argument("apps", nargs="*", help="app ids from `skuld artcraft list`, or `all`")
+    x.add_argument("--reinstall", action="store_true", help="download and install even if present")
+    x.set_defaults(fn=cmd_artcraft)
+    x = sub.add_parser("agents", help="set up Claude Code skills and MCP servers")
+    x.add_argument("--force", action="store_true", help="replace skills and servers that differ")
+    x.set_defaults(fn=cmd_agents)
+    sub.add_parser("menu", help="the Skuld menu: appearance, capture, install, system").set_defaults(fn=cmd_menu)
+    x = sub.add_parser("power", help="power menu: lock, suspend, log out, reboot, shut down")
+    x.add_argument("action", nargs="?", choices=["menu", "lock", "suspend", "logout", "reboot", "shutdown"], default="menu")
+    x.set_defaults(fn=cmd_power)
+    sub.add_parser("keybinds", help="searchable list of live Hyprland shortcuts").set_defaults(fn=cmd_keybinds)
+    x = sub.add_parser("keyboard", help="show or change the keyboard layout")
+    x.add_argument("action", nargs="?", choices=["show", "set", "menu"], default="show")
+    x.add_argument("keymap", nargs="?", help="a console keymap, e.g. us or br-abnt2")
+    x.set_defaults(fn=cmd_keyboard)
+    x = sub.add_parser("osd", help="adjust volume or brightness with an OSD notification")
+    x.add_argument("kind", choices=["volume", "brightness"])
+    x.add_argument("delta", nargs="?", help="e.g. +5%%, -5%%, or mute")
+    x.set_defaults(fn=cmd_osd)
+    x = sub.add_parser("screensaver", help="animated terminal screensaver")
+    x.add_argument("action", nargs="?", choices=["start", "stop", "list", "menu"], default="start")
+    x.add_argument("--effect", choices=SCREENSAVER_EFFECTS, help="play a specific animation effect")
+    x.add_argument("--idle", action="store_true", help="skip if locked or media is playing (for hypridle)")
+    x.add_argument("--inline", action="store_true", help="run in the current terminal instead of spawning fullscreen")
+    x.add_argument("--run", action="store_true", help=argparse.SUPPRESS)
+    x.add_argument("--frames", type=int, help=argparse.SUPPRESS)
+    x.set_defaults(fn=cmd_screensaver)
+    x = sub.add_parser("welcome", help="the key binds and commands worth knowing")
+    x.add_argument("--wait", action="store_true", help="wait for Enter before returning")
+    x.set_defaults(fn=cmd_welcome)
+    x = sub.add_parser("session", help="desktop autostart")
+    x.add_argument("action", choices=["start"])
+    x.set_defaults(fn=cmd_session)
+    x = sub.add_parser("theme", help="list and switch themes")
+    x.add_argument("action", help="list, current, set, next, menu, shape, or a theme name (= set)")
+    x.add_argument("name", nargs="?", help="a theme; with shape: a shape, auto or menu")
+    x.add_argument("--shape", help="with set: also put this shape (or auto) under the theme")
+    x.set_defaults(fn=cmd_theme)
+    x = sub.add_parser("wallpaper", help="switch the current theme's wallpaper")
+    x.add_argument("action", choices=["list", "next", "prev", "random", "menu", "set", "folder", "get"])
+    x.add_argument("name", nargs="?")
+    x.add_argument("--all", action="store_true", help="include all themes and personal wallpaper folders (menu)")
+    x.add_argument("--fuzzel", action="store_true", help="use fuzzel instead of the visual grid picker (menu)")
+    x.add_argument("--remove", action="store_true", help="with folder: take the folder out of the list")
+    x.add_argument("--count", type=int, default=8, help="with get: how many new images (1-24)")
+    x.add_argument("--color", default="auto", help="with get: auto (the theme's accent), none, or a Wallhaven colour")
+    x.add_argument("--top", default="1y", help="with get: top list of 1d, 3d, 1w, 1M, 3M, 6M or 1y")
+    x.set_defaults(fn=cmd_wallpaper)
+
+    p = sub.add_parser("plugin", help="manage plugins").add_subparsers(dest="pcmd", required=True)
+    p.add_parser("list", help="list plugins").set_defaults(fn=cmd_list)
+    x = p.add_parser("add", help="enable a plugin by name, registry id or git URL")
+    x.add_argument("plugin")
+    x.add_argument("--no-reload", action="store_true")
+    x.set_defaults(fn=cmd_add)
+    x = p.add_parser("remove", help="disable a plugin")
+    x.add_argument("plugin")
+    x.add_argument("--no-reload", action="store_true")
+    x.set_defaults(fn=cmd_remove)
+    x = p.add_parser("new", help="create a plugin skeleton")
+    x.add_argument("plugin")
+    x.add_argument("--bar", default="main")
+    x.add_argument("--slot", default="right", choices=SLOTS)
+    x.add_argument("--description", default="")
+    x.set_defaults(fn=cmd_new)
+    x = p.add_parser("update", help="refresh plugins from a URL or the registry")
+    x.add_argument("plugin", nargs="?")
+    x.set_defaults(fn=cmd_plugin_update)
+
+    x = sub.add_parser("dev", help="run skuld in an isolated config/state sandbox")
+    x.add_argument("--dir", help="use a specific directory for the sandbox (implies --keep)")
+    x.add_argument("--clean", action="store_true", help="start with an empty config instead of copying ~/.config/skuld")
+    x.add_argument("--keep", action="store_true", help="keep the temporary sandbox directory after running")
+    x.add_argument("cmd", nargs=argparse.REMAINDER, help="skuld subcommand to run (default: apply --no-reload)")
+    x.set_defaults(fn=cmd_dev)
+
+    args = ap.parse_args()
+    try:
+        sys.exit(args.fn(args) or 0)
+    except Problem as e:
+        print(f"skuld: error: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

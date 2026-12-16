@@ -1,0 +1,9 @@
+description = "Focus Pomodoro timer (25/5m) in the topbar with automatic swaync Do Not Disturb"
+packages = ["libnotify", "python"]
+bin = ["skuld-pomodoro"]
+
+[[waybar]]
+bar = "main"
+slot = "right"
+module = "custom/pomodoro"
+before = "pulseaudio"

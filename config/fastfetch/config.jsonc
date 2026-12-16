@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file-raw",
+    "source": "~/.local/state/skuld/fastfetch/logo.txt",
+    "padding": { "top": 1, "left": 2, "right": 4 }
+  },
+  "display": {
+    "separator": "  ",
+    "key": {
+      "width": 10
+    },
+    "color": {
+      "keys": "yellow",
+      "title": "white"
+    }
+  },
+  "modules": [
+    "title",
+    { "type": "separator", "string": "─" },
+    { "type": "os", "key": "os" },
+    { "type": "kernel", "key": "kernel", "format": "{2}" },
+    { "type": "uptime", "key": "uptime" },
+    { "type": "packages", "key": "pkgs" },
+    { "type": "wm", "key": "wm" },
+    {
+      "type": "command",
+      "key": "theme",
+      "text": "t=$(cat \"${XDG_CONFIG_HOME:-$HOME/.config}/skuld/theme\" 2>/dev/null || echo matte-black); s=$(cat \"${XDG_CONFIG_HOME:-$HOME/.config}/skuld/shape\" 2>/dev/null); [ -n \"$s\" ] && echo \"$t · $s\" || echo \"$t\""
+    },
+    { "type": "shell", "key": "shell" },
+    { "type": "terminal", "key": "term" },
+    { "type": "cpu", "key": "cpu", "format": "{1} ({5})" },
+    { "type": "gpu", "key": "gpu", "format": "{2}" },
+    { "type": "memory", "key": "memory", "format": "{1} / {2} ({3})" },
+    { "type": "disk", "key": "disk", "folders": "/", "format": "{1} / {2} ({3})" },
+    "break",
+    {
+      "type": "colors",
+      "symbol": "circle",
+      "paddingLeft": 0
+    }
+  ]
+}

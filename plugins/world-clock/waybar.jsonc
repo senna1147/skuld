@@ -1,0 +1,10 @@
+{
+  "custom/world-clock": {
+    "exec": "@plugin@/bin/skuld-world-clock --waybar",
+    "return-type": "json",
+    "interval": 30,
+    "justify": "left",
+    "align": 0,
+    "tooltip": false
+  }
+}

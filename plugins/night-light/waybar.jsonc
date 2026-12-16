@@ -1,0 +1,14 @@
+// signal 16: `skuld-night-light toggle|warmer|cooler|reset` refreshes the bar at once.
+{
+  "custom/night-light": {
+    "exec": "@plugin@/bin/skuld-night-light --waybar",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 16,
+    "tooltip": true,
+    "on-click": "@plugin@/bin/skuld-night-light toggle",
+    "on-click-right": "@plugin@/bin/skuld-night-light reset",
+    "on-scroll-up": "@plugin@/bin/skuld-night-light warmer",
+    "on-scroll-down": "@plugin@/bin/skuld-night-light cooler"
+  }
+}

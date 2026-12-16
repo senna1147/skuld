@@ -1,0 +1,9 @@
+description = "Blue-light filter (hyprsunset) in the topbar: click to toggle, scroll to adjust Kelvin"
+packages = ["hyprsunset", "libnotify"]
+bin = ["skuld-night-light"]
+
+[[waybar]]
+bar = "main"
+slot = "right"
+module = "custom/night-light"
+before = "pulseaudio"

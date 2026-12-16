@@ -1,0 +1,3 @@
+description = "Localhost TCP ports scanner (ss + fuzzel) to open or kill dev servers on SUPER+SHIFT+P"
+packages = ["iproute2", "fuzzel", "xdg-utils", "wl-clipboard", "libnotify", "python"]
+bin = ["skuld-ports"]

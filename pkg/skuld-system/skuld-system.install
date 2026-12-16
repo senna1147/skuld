@@ -1,0 +1,11 @@
+post_install() {
+    usr/share/skuld-system/skuld-identity
+    # An existing GRUB menu gets the short one right away (no-op elsewhere).
+    /usr/lib/skuld/grub-single-entry 2>/dev/null || true
+}
+post_upgrade() {
+    usr/share/skuld-system/skuld-identity
+}
+post_remove() {
+    echo "skuld-system removed: reinstall 'filesystem' to get Arch's os-release and issue back."
+}

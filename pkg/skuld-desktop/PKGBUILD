@@ -1,0 +1,13 @@
+# Meta package generated from install/packages/base.packages: one source of truth for the
+# package lists. Built by pkg/build.sh (exports SKULD_SRC and SKULD_PKGVER).
+pkgname=skuld-desktop
+pkgver=${SKULD_PKGVER:?run pkg/build.sh}
+pkgrel=1
+pkgdesc="Skuld desktop: Hyprland, bar, terminal and everything the defaults use"
+arch=(any)
+url="https://github.com/senna1147/skuld"
+license=(MIT)
+options=(!strip !debug)
+depends=(skuld bibata-cursor-theme $(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "${SKULD_SRC:?}/install/packages/base.packages"))
+
+package() { :; }

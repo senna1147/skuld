@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""GitHub notifications and review-requested PRs via the `gh` CLI.
+
+Usage:
+  skuld-github --waybar   emit JSON count/tooltip for waybar (signal 19)
+  skuld-github [menu]     open fuzzel picker to jump to a PR or notification
+  skuld-github refresh    force-refresh cache and update waybar
+  skuld-github list       print pending items to stdout
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SIGNAL = 19
+CACHE_TTL = 240
+CACHE_PATH = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "skuld/github.json"
+API_WEB_RE = re.compile(r"^https://api\.github\.com/repos/([^/]+/[^/]+)/(pulls|issues)/(\d+)$")
+
+
+def refresh_bar() -> None:
+    subprocess.run(
+        ["pkill", f"-RTMIN+{SIGNAL}", "waybar"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def notify(title: str, body: str = "", urgency: str = "normal") -> None:
+    if shutil.which("notify-send"):
+        subprocess.run(
+            ["notify-send", "-a", "skuld-github", "-u", urgency, title, body],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+def api_to_web_url(api_url: str, repo_html: str) -> str:
+    if not api_url:
+        return repo_html or "https://github.com/notifications"
+    m = API_WEB_RE.match(api_url)
+    if m:
+        repo, kind, num = m.groups()
+        seg = "pull" if kind == "pulls" else "issues"
+        return f"https://github.com/{repo}/{seg}/{num}"
+    return repo_html or "https://github.com/notifications"
+
+
+def gh_api(endpoint: str) -> tuple[bool, object]:
+    if not shutil.which("gh"):
+        return False, "gh not installed"
+    try:
+        proc = subprocess.run(
+            ["gh", "api", endpoint],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except subprocess.TimeoutExpired:
+        return False, "timeout"
+    if proc.returncode != 0:
+        err = (proc.stderr or proc.stdout).strip()
+        return False, err or f"exit {proc.returncode}"
+    try:
+        return True, json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return False, "invalid JSON"
+
+
+def fetch_fresh() -> dict:
+    if not shutil.which("gh"):
+        return {"ok": False, "auth": False, "error": "gh CLI not installed", "items": [], "ts": time.time()}
+
+    items: list[dict] = []
+    seen_urls: set[str] = set()
+
+    ok_rev, rev_data = gh_api("search/issues?q=is:open+is:pr+review-requested:@me&per_page=15")
+    if not ok_rev:
+        err = str(rev_data)
+        unauth = "auth login" in err.lower() or "401" in err or "not logged" in err.lower()
+        return {"ok": False, "auth": not unauth, "error": err, "items": [], "ts": time.time()}
+
+    if isinstance(rev_data, dict):
+        for pr in rev_data.get("items", []):
+            url = pr.get("html_url") or ""
+            repo_url = pr.get("repository_url") or ""
+            repo = "/".join(repo_url.rstrip("/").split("/")[-2:]) if repo_url else ""
+            if url and url not in seen_urls:
+                seen_urls.add(url)
+                items.append({
+                    "kind": "review",
+                    "repo": repo,
+                    "title": pr.get("title") or "(untitled)",
+                    "url": url,
+                })
+
+    ok_not, not_data = gh_api("notifications?per_page=20")
+    if ok_not and isinstance(not_data, list):
+        for n in not_data:
+            subj = n.get("subject") or {}
+            repo_obj = n.get("repository") or {}
+            repo = repo_obj.get("full_name") or ""
+            url = api_to_web_url(subj.get("url") or "", repo_obj.get("html_url") or "")
+            if url not in seen_urls:
+                seen_urls.add(url)
+                items.append({
+                    "kind": (n.get("reason") or "notif").replace("_", " "),
+                    "repo": repo,
+                    "title": subj.get("title") or "(notification)",
+                    "url": url,
+                })
+
+    data = {"ok": True, "auth": True, "error": "", "items": items, "ts": time.time()}
+    try:
+        CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        CACHE_PATH.write_text(json.dumps(data, ensure_ascii=False))
+    except OSError:
+        pass
+    return data
+
+
+def load_data(force: bool = False) -> dict:
+    if not force and CACHE_PATH.is_file():
+        try:
+            cached = json.loads(CACHE_PATH.read_text())
+            if cached.get("ok") and (time.time() - float(cached.get("ts", 0))) < CACHE_TTL:
+                return cached
+        except (OSError, ValueError):
+            pass
+    return fetch_fresh()
+
+
+def waybar_payload(data: dict) -> dict:
+    if not data.get("auth", True):
+        return {
+            "text": "󰊤 ?",
+            "tooltip": "GitHub CLI not authenticated\nRun: gh auth login",
+            "class": "unauth",
+        }
+    items = data.get("items") or []
+    if not items:
+        return {"text": "", "tooltip": "", "class": "empty"}
+
+    reviews = sum(1 for i in items if i["kind"] == "review")
+    head = f"<b>GitHub · {len(items)} pending</b>"
+    if reviews:
+        head += f" ({reviews} review request{'s' if reviews != 1 else ''})"
+    lines = [head]
+    for it in items[:10]:
+        tag = html.escape(it["kind"])
+        repo = html.escape(it["repo"])
+        title = html.escape(it["title"])
+        lines.append(f"[{tag}] <b>{repo}</b> · {title}")
+    if len(items) > 10:
+        lines.append(f"… and {len(items) - 10} more")
+    lines.append("Click: open menu · Right-click: refresh")
+
+    return {
+        "text": f"󰊤 {len(items)}",
+        "tooltip": "\n".join(lines),
+        "class": "unread",
+    }
+
+
+def fuzzel_pick(items: list[str], prompt: str, placeholder: str) -> str | None:
+    if not shutil.which("fuzzel"):
+        print("skuld-github: missing command 'fuzzel'", file=sys.stderr)
+        raise SystemExit(1)
+    state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    cfg = state / "skuld/fuzzel/fuzzel.ini"
+    cmd = ["fuzzel"]
+    if cfg.is_file():
+        cmd += ["--config", str(cfg)]
+    cmd += [
+        "--dmenu",
+        "--match-mode=fzf",
+        "--width=78",
+        f"--lines={min(max(len(items), 1), 14)}",
+        "--prompt", prompt,
+        "--placeholder", placeholder,
+    ]
+    proc = subprocess.run(cmd, input="\n".join(items) + "\n", capture_output=True, text=True)
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.strip() or None
+
+
+def cmd_menu() -> int:
+    data = load_data(force=False)
+    if not data.get("auth", True):
+        notify("GitHub", "Run `gh auth login` first", "critical")
+        return 1
+    items = data.get("items") or []
+    if not items:
+        notify("GitHub", "Inbox zero — no pending PR reviews or notifications", "low")
+        return 0
+
+    labels = []
+    by_label: dict[str, str] = {}
+    for it in items:
+        label = f"[{it['kind']:<8}] {it['repo']} · {it['title']}"
+        labels.append(label)
+        by_label[label] = it["url"]
+    labels.append("↻ Refresh GitHub now")
+
+    picked = fuzzel_pick(labels, "󰊤  ", "github reviews & notifications")
+    if not picked:
+        return 0
+    if picked == "↻ Refresh GitHub now":
+        fetch_fresh()
+        refresh_bar()
+        return 0
+    url = by_label.get(picked)
+    if url and shutil.which("xdg-open"):
+        subprocess.Popen(
+            ["xdg-open", url],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    return 0
+
+
+def cmd_list() -> int:
+    data = load_data(force=True)
+    if not data.get("ok"):
+        print(f"skuld-github: {data.get('error')}", file=sys.stderr)
+        return 1
+    items = data.get("items") or []
+    if not items:
+        print("No pending GitHub notifications or review requests.")
+        return 0
+    for it in items:
+        print(f"[{it['kind']:<8}] {it['repo']} · {it['title']}\n           {it['url']}")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "menu"
+    if cmd in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if cmd == "--waybar":
+        print(json.dumps(waybar_payload(load_data(force=False)), ensure_ascii=False))
+        return 0
+    if cmd == "refresh":
+        fetch_fresh()
+        refresh_bar()
+        return 0
+    if cmd == "menu":
+        return cmd_menu()
+    if cmd == "list":
+        return cmd_list()
+    print(f"skuld-github: unknown command '{cmd}'", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

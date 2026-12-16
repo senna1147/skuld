@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Docker containers topbar indicator and fuzzel action menu.
+
+Usage:
+  skuld-docker --waybar   emit JSON count/tooltip for waybar (signal 18)
+  skuld-docker [menu]     open fuzzel picker for containers (start/stop/logs/shell)
+  skuld-docker list       print containers to stdout
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+SIGNAL = 18
+SEP = "\x1f"
+
+
+def refresh_bar() -> None:
+    subprocess.run(
+        ["pkill", f"-RTMIN+{SIGNAL}", "waybar"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def notify(title: str, body: str = "", urgency: str = "normal") -> None:
+    if shutil.which("notify-send"):
+        subprocess.run(
+            ["notify-send", "-a", "skuld-docker", "-u", urgency, title, body],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+def run_docker(args: list[str], timeout: float = 3.0) -> subprocess.CompletedProcess | None:
+    if not shutil.which("docker"):
+        return None
+    try:
+        return subprocess.run(
+            ["docker", *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return None
+
+
+def fetch_containers(all_containers: bool = False) -> list[dict] | None:
+    fmt = f"{{{{.ID}}}}{SEP}{{{{.Names}}}}{SEP}{{{{.Image}}}}{SEP}{{{{.State}}}}{SEP}{{{{.Status}}}}"
+    args = ["ps"]
+    if all_containers:
+        args.append("-a")
+    args += ["--format", fmt]
+    proc = run_docker(args)
+    if proc is None or proc.returncode != 0:
+        return None
+
+    items = []
+    for line in proc.stdout.splitlines():
+        parts = line.split(SEP)
+        if len(parts) < 5:
+            continue
+        cid, name, image, state, status = [p.strip() for p in parts[:5]]
+        items.append({
+            "id": cid,
+            "name": name,
+            "image": image,
+            "state": state,
+            "status": status,
+        })
+    return items
+
+
+def waybar_payload(items: list[dict] | None) -> dict:
+    if not items:
+        return {"text": "", "tooltip": "", "class": "empty"}
+    lines = [f"<b>Docker · {len(items)} running</b>"]
+    for c in items[:12]:
+        lines.append(
+            f"● <b>{html.escape(c['name'])}</b>  "
+            f"<i>{html.escape(c['image'])}</i>  ({html.escape(c['status'])})"
+        )
+    if len(items) > 12:
+        lines.append(f"… and {len(items) - 12} more")
+    lines.append("Click or SUPER+SHIFT+D to manage")
+    return {
+        "text": f"󰡨 {len(items)}",
+        "tooltip": "\n".join(lines),
+        "class": "running",
+    }
+
+
+def fuzzel_pick(items: list[str], prompt: str, placeholder: str, width: int = 72) -> str | None:
+    if not shutil.which("fuzzel"):
+        print("skuld-docker: missing command 'fuzzel'", file=sys.stderr)
+        raise SystemExit(1)
+    state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    cfg = state / "skuld/fuzzel/fuzzel.ini"
+    cmd = ["fuzzel"]
+    if cfg.is_file():
+        cmd += ["--config", str(cfg)]
+    cmd += [
+        "--dmenu",
+        "--match-mode=fzf",
+        f"--width={width}",
+        f"--lines={min(max(len(items), 1), 14)}",
+        "--prompt", prompt,
+        "--placeholder", placeholder,
+    ]
+    proc = subprocess.run(cmd, input="\n".join(items) + "\n", capture_output=True, text=True)
+    if proc.returncode != 0:
+        return None
+    choice = proc.stdout.strip()
+    return choice or None
+
+
+def launch_terminal(cmd: list[str]) -> None:
+    term = shutil.which("ghostty") or os.environ.get("TERMINAL") or "ghostty"
+    subprocess.Popen(
+        [term, "--class=dev.skuld.docker", "-e", *cmd],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def cmd_list() -> int:
+    items = fetch_containers(all_containers=True)
+    if items is None:
+        print("Docker daemon is not running or not accessible.", file=sys.stderr)
+        return 1
+    if not items:
+        print("No containers.")
+        return 0
+    for c in items:
+        dot = "●" if c["state"] == "running" else "○"
+        print(f"{dot} {c['name']:<24} {c['image']:<28} {c['status']}")
+    return 0
+
+
+def cmd_menu() -> int:
+    items = fetch_containers(all_containers=True)
+    if items is None:
+        notify("Docker unavailable", "Daemon is not running or user lacks docker group access", "critical")
+        return 1
+    if not items:
+        notify("Docker", "No containers found", "low")
+        return 0
+
+    labels = []
+    by_label: dict[str, dict] = {}
+    for c in items:
+        dot = "●" if c["state"] == "running" else "○"
+        label = f"{dot} {c['name']:<22}  {c['image']:<24}  {c['status']}"
+        labels.append(label)
+        by_label[label] = c
+
+    picked = fuzzel_pick(labels, "󰡨  ", "docker containers")
+    if not picked or picked not in by_label:
+        return 0
+
+    c = by_label[picked]
+    name = c["name"]
+    running = c["state"] == "running"
+
+    actions = (
+        ["Logs (follow)", "Shell (/bin/sh)", "Restart", "Stop"]
+        if running
+        else ["Start", "Logs (tail 200)", "Remove"]
+    )
+    action = fuzzel_pick(actions, f"{name}  ", "container action", width=44)
+    if not action:
+        return 0
+
+    if action == "Logs (follow)":
+        launch_terminal(["docker", "logs", "-f", "--tail", "200", name])
+        return 0
+    if action == "Logs (tail 200)":
+        launch_terminal(["sh", "-c", f'docker logs --tail 200 "$1" | less -R', "_", name])
+        return 0
+    if action == "Shell (/bin/sh)":
+        launch_terminal(["docker", "exec", "-it", name, "/bin/sh"])
+        return 0
+
+    verb = {"Start": "start", "Stop": "stop", "Restart": "restart", "Remove": "rm"}[action]
+    res = run_docker([verb, name], timeout=20.0)
+    refresh_bar()
+    if res and res.returncode == 0:
+        notify(f"Docker: {verb}", name)
+        return 0
+    err = (res.stderr.strip() if res else "timed out") or f"failed to {verb} {name}"
+    notify(f"Docker {verb} failed", err, "critical")
+    return 1
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "menu"
+    if cmd in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if cmd == "--waybar":
+        print(json.dumps(waybar_payload(fetch_containers(all_containers=False)), ensure_ascii=False))
+        return 0
+    if cmd == "menu":
+        return cmd_menu()
+    if cmd == "list":
+        return cmd_list()
+    print(f"skuld-docker: unknown command '{cmd}'", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

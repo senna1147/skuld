@@ -1,0 +1,9 @@
+description = "GitHub notifications and review requests (gh CLI) in the topbar on SUPER+SHIFT+G"
+packages = ["github-cli", "fuzzel", "xdg-utils", "libnotify", "python"]
+bin = ["skuld-github"]
+
+[[waybar]]
+bar = "main"
+slot = "right"
+module = "custom/github"
+before = "pulseaudio"

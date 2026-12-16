@@ -1,0 +1,6 @@
+description = "Colours taken from the wallpaper: change it and the whole desktop follows"
+base = "modern"
+palette = "wallpaper"
+# Its rotation: the Pictures wallpapers folder (Imagens, Bilder... by xdg-user-dirs), every
+# folder added with `skuld wallpaper folder <dir>`, subfolders included; with no images
+# there, the modern wallpapers.

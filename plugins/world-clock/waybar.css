@@ -1,0 +1,6 @@
+#custom-world-clock {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 13px;
+  color: @text_dim;
+  margin-top: 8px;
+}

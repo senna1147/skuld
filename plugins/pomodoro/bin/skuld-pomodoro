@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Minimal Pomodoro focus timer for the Skuld topbar with swaync DND support.
+
+Usage:
+  skuld-pomodoro [toggle]   start or pause the current session (default)
+  skuld-pomodoro skip       switch between focus and break phases
+  skuld-pomodoro reset      stop timer and reset to idle
+  skuld-pomodoro status     print human-readable status
+  skuld-pomodoro --waybar   emit JSON for waybar (signal 20)
+
+Environment:
+  SKULD_POMODORO_FOCUS      focus minutes (default: 25)
+  SKULD_POMODORO_BREAK      break minutes (default: 5)
+  SKULD_POMODORO_NO_DND     set to 1 to disable automatic swaync DND
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SIGNAL = 20
+FOCUS_SECS = max(1, int(os.environ.get("SKULD_POMODORO_FOCUS", "25") or "25")) * 60
+BREAK_SECS = max(1, int(os.environ.get("SKULD_POMODORO_BREAK", "5") or "5")) * 60
+STATE_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "skuld-pomodoro/state.json"
+
+
+def refresh_bar() -> None:
+    subprocess.run(
+        ["pkill", f"-RTMIN+{SIGNAL}", "waybar"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def set_dnd(enabled: bool) -> None:
+    if os.environ.get("SKULD_POMODORO_NO_DND") == "1":
+        return
+    if shutil.which("swaync-client"):
+        flag = "-dn" if enabled else "-df"
+        subprocess.run(
+            ["swaync-client", flag],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+def notify(title: str, body: str = "", urgency: str = "normal") -> None:
+    if shutil.which("notify-send"):
+        subprocess.run(
+            ["notify-send", "-a", "skuld-pomodoro", "-u", urgency, title, body],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+def default_state() -> dict:
+    return {
+        "phase": "focus",
+        "state": "idle",
+        "remaining": FOCUS_SECS,
+        "end_ts": 0.0,
+        "completed": 0,
+    }
+
+
+def load_state() -> dict:
+    if not STATE_FILE.is_file():
+        return default_state()
+    try:
+        data = json.loads(STATE_FILE.read_text())
+        if isinstance(data, dict) and "state" in data and "phase" in data:
+            return data
+    except (OSError, ValueError):
+        pass
+    return default_state()
+
+
+def save_state(st: dict) -> None:
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st))
+    tmp.replace(STATE_FILE)
+
+
+def phase_duration(phase: str) -> int:
+    return FOCUS_SECS if phase == "focus" else BREAK_SECS
+
+
+def tick(st: dict) -> dict:
+    """Advance running timer; transition automatically when remaining hits 0."""
+    if st["state"] != "running":
+        return st
+    rem = int(round(st["end_ts"] - time.time()))
+    if rem > 0:
+        st["remaining"] = rem
+        return st
+
+    # Current phase finished
+    if st["phase"] == "focus":
+        st["completed"] = int(st.get("completed", 0)) + 1
+        st["phase"] = "break"
+        st["state"] = "running"
+        st["remaining"] = BREAK_SECS
+        st["end_ts"] = time.time() + BREAK_SECS
+        save_state(st)
+        set_dnd(False)
+        notify(
+            f"Focus complete (#{st['completed']})",
+            f"Take a {BREAK_SECS // 60}m break — notifications restored",
+            "normal",
+        )
+    else:
+        st["phase"] = "focus"
+        st["state"] = "idle"
+        st["remaining"] = FOCUS_SECS
+        st["end_ts"] = 0.0
+        save_state(st)
+        set_dnd(False)
+        notify("Break over", "Click the timer to start the next focus session", "normal")
+    return st
+
+
+def fmt_mmss(secs: int) -> str:
+    secs = max(0, int(secs))
+    m, s = divmod(secs, 60)
+    return f"{m:02d}:{s:02d}"
+
+
+def cmd_toggle() -> int:
+    st = tick(load_state())
+    if st["state"] == "running":
+        st["remaining"] = max(1, int(round(st["end_ts"] - time.time())))
+        st["state"] = "paused"
+        st["end_ts"] = 0.0
+        save_state(st)
+        set_dnd(False)
+    else:
+        rem = st["remaining"] if st["state"] == "paused" and st["remaining"] > 0 else phase_duration(st["phase"])
+        st["remaining"] = rem
+        st["state"] = "running"
+        st["end_ts"] = time.time() + rem
+        save_state(st)
+        set_dnd(st["phase"] == "focus")
+    refresh_bar()
+    return 0
+
+
+def cmd_skip() -> int:
+    st = load_state()
+    next_phase = "break" if st["phase"] == "focus" else "focus"
+    dur = phase_duration(next_phase)
+    st["phase"] = next_phase
+    st["state"] = "running"
+    st["remaining"] = dur
+    st["end_ts"] = time.time() + dur
+    save_state(st)
+    set_dnd(next_phase == "focus")
+    refresh_bar()
+    return 0
+
+
+def cmd_reset() -> int:
+    st = load_state()
+    st["phase"] = "focus"
+    st["state"] = "idle"
+    st["remaining"] = FOCUS_SECS
+    st["end_ts"] = 0.0
+    save_state(st)
+    set_dnd(False)
+    refresh_bar()
+    return 0
+
+
+def waybar_payload(st: dict) -> dict:
+    done = int(st.get("completed", 0))
+    phase = st["phase"]
+    state = st["state"]
+    clock = fmt_mmss(st["remaining"])
+
+    if state == "idle":
+        return {
+            "text": "󰔛",
+            "tooltip": (
+                f"Pomodoro idle ({FOCUS_SECS // 60}m focus / {BREAK_SECS // 60}m break)\n"
+                f"Completed today: {done}\n"
+                "Click: start focus · Right-click: start break"
+            ),
+            "class": "idle",
+        }
+
+    if state == "paused":
+        return {
+            "text": f"󰏤 {clock}",
+            "tooltip": (
+                f"Pomodoro paused ({phase} · {clock} left)\n"
+                f"Completed: {done}\n"
+                "Click: resume · Right-click: switch phase · Middle-click: reset"
+            ),
+            "class": "paused",
+        }
+
+    icon = "󱎫" if phase == "focus" else "☕"
+    if phase == "break":
+        icon = "󰅶"
+    dnd_note = " · DND on" if phase == "focus" else ""
+    return {
+        "text": f"{icon} {clock}",
+        "tooltip": (
+            f"Pomodoro {phase.upper()}{dnd_note} ({clock} left)\n"
+            f"Completed: {done}\n"
+            "Click: pause · Right-click: skip · Middle-click: reset"
+        ),
+        "class": phase,
+    }
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "toggle"
+    if cmd in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if cmd == "--waybar":
+        st = tick(load_state())
+        print(json.dumps(waybar_payload(st), ensure_ascii=False))
+        return 0
+    if cmd == "toggle":
+        return cmd_toggle()
+    if cmd == "skip":
+        return cmd_skip()
+    if cmd == "reset":
+        return cmd_reset()
+    if cmd == "status":
+        st = tick(load_state())
+        print(f"{st['state']} {st['phase']} {fmt_mmss(st['remaining'])} completed={st.get('completed', 0)}")
+        return 0
+    print(f"skuld-pomodoro: unknown command '{cmd}'", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

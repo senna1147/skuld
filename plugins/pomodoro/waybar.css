@@ -1,0 +1,24 @@
+/* Minimal topbar focus timer: faint when idle, accent on focus, ok on break. */
+#custom-pomodoro {
+  margin: 6px 5px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: alpha(@text, 0.06);
+  color: @text_faint;
+  transition: background 160ms ease, color 160ms ease;
+}
+#custom-pomodoro:hover { background: alpha(@text, 0.13); color: @text; }
+#custom-pomodoro.focus {
+  background: alpha(@accent, 0.18);
+  color: @accent;
+}
+#custom-pomodoro.focus:hover { background: alpha(@accent, 0.28); }
+#custom-pomodoro.break {
+  background: alpha(@ok, 0.16);
+  color: @ok;
+}
+#custom-pomodoro.break:hover { background: alpha(@ok, 0.26); }
+#custom-pomodoro.paused {
+  background: alpha(@warn, 0.14);
+  color: @warn;
+}

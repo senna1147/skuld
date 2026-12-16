@@ -1,0 +1,208 @@
+#!/usr/bin/env bash
+# Night light: toggle and tune screen colour temperature via hyprsunset.
+#
+# Usage:
+#   skuld-night-light [toggle]   toggle blue-light filter (default)
+#   skuld-night-light on [K]     enable filter (at saved temperature or K)
+#   skuld-night-light off        disable filter
+#   skuld-night-light warmer     make screen warmer (-250K, min 2500K)
+#   skuld-night-light cooler     make screen cooler (+250K; turns off above 6000K)
+#   skuld-night-light set <K>    enable at a specific Kelvin value (2500..6000)
+#   skuld-night-light reset      reset to 4500K and enable
+#   skuld-night-light status     print "<K>" (exit 0) if active, else "off" (exit 1)
+#   skuld-night-light --waybar   emit JSON status for waybar (signal 16)
+set -euo pipefail
+
+SIGNAL=16
+MIN_TEMP=2500
+MAX_TEMP=6000
+DEFAULT_TEMP=4500
+STEP=250
+
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}/skuld-night-light"
+PID_FILE="$RUNTIME_DIR/pid"
+ACTIVE_FILE="$RUNTIME_DIR/active"
+PERSIST_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/skuld"
+TEMP_FILE="$PERSIST_DIR/night-light.temp"
+
+refresh_bar() {
+    pkill -RTMIN+"$SIGNAL" waybar 2>/dev/null || true
+}
+
+clamp_temp() {
+    local t=$1
+    if ! [[ "$t" =~ ^[0-9]+$ ]]; then
+        t=$DEFAULT_TEMP
+    fi
+    (( t < MIN_TEMP )) && t=$MIN_TEMP
+    (( t > MAX_TEMP )) && t=$MAX_TEMP
+    printf '%s' "$t"
+}
+
+saved_temp() {
+    if [[ -f "$TEMP_FILE" ]]; then
+        clamp_temp "$(<"$TEMP_FILE")"
+    else
+        printf '%s' "$DEFAULT_TEMP"
+    fi
+}
+
+save_temp() {
+    mkdir -p "$PERSIST_DIR"
+    printf '%s\n' "$1" > "$TEMP_FILE"
+}
+
+is_active() {
+    if [[ ! -f "$ACTIVE_FILE" ]]; then
+        return 1
+    fi
+    if [[ -f "$PID_FILE" ]]; then
+        local pid
+        pid=$(<"$PID_FILE")
+        if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+            return 0
+        fi
+    fi
+    if pgrep -x hyprsunset >/dev/null 2>&1; then
+        return 0
+    fi
+    rm -f "$PID_FILE" "$ACTIVE_FILE"
+    return 1
+}
+
+stop_backend() {
+    if [[ -f "$PID_FILE" ]]; then
+        local pid
+        pid=$(<"$PID_FILE")
+        if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+            kill "$pid" 2>/dev/null || true
+            local waited=0
+            while kill -0 "$pid" 2>/dev/null && (( waited < 20 )); do
+                sleep 0.05
+                waited=$(( waited + 1 ))
+            done
+        fi
+    fi
+    if [[ -z "${SKULD_NIGHT_LIGHT_NO_PKILL:-}" ]]; then
+        pkill -x hyprsunset 2>/dev/null || true
+    fi
+    rm -f "$PID_FILE" "$ACTIVE_FILE"
+}
+
+apply_temp() {
+    local temp
+    temp=$(clamp_temp "$1")
+    if ! command -v hyprsunset >/dev/null 2>&1; then
+        echo "skuld-night-light: hyprsunset not found" >&2
+        if command -v notify-send >/dev/null 2>&1; then
+            notify-send -a "skuld-night-light" -u critical "Night light unavailable" "Missing command: hyprsunset" || true
+        fi
+        exit 1
+    fi
+
+    save_temp "$temp"
+    mkdir -p "$RUNTIME_DIR"
+
+    # Prefer live IPC update when hyprsunset is already running under Hyprland.
+    if is_active && command -v hyprctl >/dev/null 2>&1 && hyprctl hyprsunset temperature "$temp" >/dev/null 2>&1; then
+        printf '%s\n' "$temp" > "$ACTIVE_FILE"
+        refresh_bar
+        return 0
+    fi
+
+    stop_backend
+    mkdir -p "$RUNTIME_DIR"
+    nohup hyprsunset -t "$temp" >/dev/null 2>&1 &
+    printf '%s\n' "$!" > "$PID_FILE"
+    printf '%s\n' "$temp" > "$ACTIVE_FILE"
+    refresh_bar
+}
+
+cmd_off() {
+    if is_active && command -v hyprctl >/dev/null 2>&1; then
+        hyprctl hyprsunset identity >/dev/null 2>&1 || true
+    fi
+    stop_backend
+    refresh_bar
+}
+
+cmd_toggle() {
+    if is_active; then
+        cmd_off
+    else
+        apply_temp "$(saved_temp)"
+    fi
+}
+
+cmd_warmer() {
+    local cur
+    cur=$(saved_temp)
+    if is_active; then
+        apply_temp $(( cur - STEP ))
+    else
+        apply_temp "$cur"
+    fi
+}
+
+cmd_cooler() {
+    if ! is_active; then
+        return 0
+    fi
+    local cur next
+    cur=$(saved_temp)
+    next=$(( cur + STEP ))
+    if (( next > MAX_TEMP )); then
+        cmd_off
+    else
+        apply_temp "$next"
+    fi
+}
+
+cmd_status() {
+    if is_active; then
+        printf '%sK\n' "$(saved_temp)"
+        return 0
+    fi
+    printf 'off\n'
+    return 1
+}
+
+cmd_waybar() {
+    local temp
+    temp=$(saved_temp)
+    if is_active; then
+        printf '{"text":"󰖔 %sK","tooltip":"Night light ON (%sK)\\nClick: turn off · Right-click: reset %sK\\nScroll up: warmer · Scroll down: cooler","class":"on"}\n' \
+            "$temp" "$temp" "$DEFAULT_TEMP"
+    else
+        printf '{"text":"󰖨","tooltip":"Night light OFF (saved %sK)\\nClick to enable","class":"off"}\n' "$temp"
+    fi
+}
+
+case "${1:-toggle}" in
+    -h|--help)
+        cat <<'EOF'
+Usage: skuld-night-light [command]
+
+Commands:
+  toggle       Toggle blue-light filter (default)
+  on [K]       Enable filter at saved temperature or K (2500..6000)
+  off          Disable filter
+  warmer       Decrease temperature by 250K (enables if off)
+  cooler       Increase temperature by 250K (turns off above 6000K)
+  set <K>      Set temperature to K and enable
+  reset        Reset temperature to 4500K and enable
+  status       Print "<K>K" (exit 0) or "off" (exit 1)
+  --waybar     Emit waybar JSON status
+EOF
+        ;;
+    toggle)    cmd_toggle ;;
+    on)        apply_temp "${2:-$(saved_temp)}" ;;
+    off)       cmd_off ;;
+    warmer)    cmd_warmer ;;
+    cooler)    cmd_cooler ;;
+    set)       apply_temp "${2:-$DEFAULT_TEMP}" ;;
+    reset)     apply_temp "$DEFAULT_TEMP" ;;
+    status)    cmd_status ;;
+    --waybar)  cmd_waybar ;;
+    *)         echo "skuld-night-light: unknown command '$1'" >&2; exit 2 ;;
+esac

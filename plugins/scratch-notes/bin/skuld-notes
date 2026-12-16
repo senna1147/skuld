@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Floating Markdown scratchpad notes in Ghostty.
+#
+# Usage:
+#   skuld-notes [inbox]          open ~/Notes/inbox.md (default)
+#   skuld-notes daily            open ~/Notes/daily/YYYY-MM-DD.md
+#   skuld-notes <name>           open ~/Notes/<name>.md
+#   skuld-notes path [target]    print resolved note path (and seed file if needed)
+#
+# Environment:
+#   SKULD_NOTES_DIR   Notes directory (default: ~/Notes)
+#   EDITOR / VISUAL   Editor to open inside Ghostty (fallback: nvim, vim, nano, vi)
+set -euo pipefail
+
+NOTES_DIR="${SKULD_NOTES_DIR:-$HOME/Notes}"
+WIN_CLASS="dev.skuld.notes"
+
+resolve_target() {
+    local target=${1:-inbox}
+    case "$target" in
+        inbox|"")
+            printf '%s/inbox.md' "$NOTES_DIR"
+            ;;
+        daily)
+            printf '%s/daily/%s.md' "$NOTES_DIR" "$(date +%Y-%m-%d)"
+            ;;
+        *)
+            local safe=${target#/}
+            [[ "$safe" == *.md ]] || safe="${safe}.md"
+            printf '%s/%s' "$NOTES_DIR" "$safe"
+            ;;
+    esac
+}
+
+seed_note() {
+    local file=$1 target=${2:-inbox}
+    mkdir -p "$(dirname "$file")"
+    if [[ ! -f "$file" ]]; then
+        if [[ "$target" == "daily" ]]; then
+            printf '# %s\n\n' "$(date +%Y-%m-%d)" > "$file"
+        elif [[ "$target" == "inbox" ]]; then
+            printf '# Inbox\n\n' > "$file"
+        else
+            local title
+            title=$(basename "$file" .md)
+            printf '# %s\n\n' "$title" > "$file"
+        fi
+    fi
+}
+
+pick_editor() {
+    local cand
+    for cand in "${VISUAL:-}" "${EDITOR:-}" nvim vim nano vi; do
+        [[ -n "$cand" ]] || continue
+        local bin=${cand%% *}
+        if command -v "$bin" >/dev/null 2>&1; then
+            printf '%s' "$cand"
+            return 0
+        fi
+    done
+    echo "skuld-notes: no editor found (set \$EDITOR)" >&2
+    exit 1
+}
+
+focus_existing() {
+    command -v hyprctl >/dev/null 2>&1 || return 1
+    if hyprctl clients -j 2>/dev/null | grep -q "\"class\": \"$WIN_CLASS\""; then
+        hyprctl dispatch focuswindow "class:^${WIN_CLASS}$" >/dev/null 2>&1 && return 0
+    fi
+    return 1
+}
+
+case "${1:-inbox}" in
+    -h|--help)
+        cat <<'EOF'
+Usage: skuld-notes [inbox | daily | <name> | path [target]]
+
+Opens a Markdown note in a floating Ghostty window (or focuses an existing one).
+Environment:
+  SKULD_NOTES_DIR   Notes directory (default: ~/Notes)
+  EDITOR / VISUAL   Editor to launch inside Ghostty
+EOF
+        exit 0
+        ;;
+    path)
+        target=${2:-inbox}
+        file=$(resolve_target "$target")
+        seed_note "$file" "$target"
+        printf '%s\n' "$file"
+        exit 0
+        ;;
+esac
+
+target=${1:-inbox}
+file=$(resolve_target "$target")
+seed_note "$file" "$target"
+
+# If opening the default inbox and the scratchpad window is already open, focus it.
+if [[ "$target" == "inbox" ]] && focus_existing; then
+    exit 0
+fi
+
+editor=$(pick_editor)
+term="${TERMINAL:-ghostty}"
+if ! command -v "$term" >/dev/null 2>&1; then
+    term="ghostty"
+fi
+
+# shellcheck disable=SC2086
+exec "$term" --class="$WIN_CLASS" -e $editor "$file"

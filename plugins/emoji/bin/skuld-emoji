@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Emoji and Nerd Font icon picker powered by fuzzel and wl-copy.
+#
+# Usage:
+#   skuld-emoji                open fuzzel picker and copy chosen glyph
+#   skuld-emoji search <term>  search symbols from the terminal
+#
+# Custom entries: add tab-separated "<glyph>\t<keywords>" lines to
+# ~/.config/skuld/emoji.tsv.
+set -euo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+BUILTIN_TSV="$SCRIPT_DIR/../data/symbols.tsv"
+USER_TSV="${XDG_CONFIG_HOME:-$HOME/.config}/skuld/emoji.tsv"
+
+all_entries() {
+    if [[ -f "$USER_TSV" ]]; then
+        grep -v '^[[:space:]]*$' "$USER_TSV" | grep -v '^[[:space:]]*#' || true
+    fi
+    if [[ -f "$BUILTIN_TSV" ]]; then
+        grep -v '^[[:space:]]*$' "$BUILTIN_TSV" | grep -v '^[[:space:]]*#' || true
+    fi
+}
+
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "skuld-emoji" -u low "$1" "${2:-}" || true
+    fi
+}
+
+case "${1:-}" in
+    -h|--help)
+        cat <<'EOF'
+Usage: skuld-emoji [search <term>]
+
+Pick an emoji or Nerd Font icon with fuzzel and copy it to the clipboard.
+Add custom "<glyph>\t<keywords>" entries in ~/.config/skuld/emoji.tsv.
+EOF
+        exit 0
+        ;;
+    search)
+        query=${2:-}
+        if [[ -z "$query" ]]; then
+            all_entries
+        else
+            all_entries | grep -i -- "$query" || true
+        fi
+        exit 0
+        ;;
+esac
+
+for cmd in fuzzel wl-copy; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        echo "skuld-emoji: missing command '$cmd'" >&2
+        exit 1
+    fi
+done
+
+cfg="${XDG_STATE_HOME:-$HOME/.local/state}/skuld/fuzzel/fuzzel.ini"
+fz_args=(--dmenu --match-mode=fzf --width=56 --lines=14 --prompt '󰞅  ' --placeholder 'emoji or nerd icon')
+[[ -f "$cfg" ]] && fz_args=(--config "$cfg" "${fz_args[@]}")
+
+picked=$(all_entries | sed 's/\t/  /' | fuzzel "${fz_args[@]}") || exit 0
+[[ -n "$picked" ]] || exit 0
+
+glyph=${picked%%  *}
+printf '%s' "$glyph" | wl-copy
+notify "Copied $glyph" "${picked#*  }"

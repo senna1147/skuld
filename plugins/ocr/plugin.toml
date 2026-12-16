@@ -1,0 +1,3 @@
+description = "Screen OCR (grim + slurp + tesseract) to clipboard on SUPER+SHIFT+O"
+packages = ["tesseract", "tesseract-data-eng", "tesseract-data-por", "grim", "slurp", "wl-clipboard", "libnotify"]
+bin = ["skuld-ocr"]

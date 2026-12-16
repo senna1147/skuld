@@ -1,0 +1,44 @@
+# Skuld developer toolkit: small, language-agnostic tools. Official repos only.
+# Installed by default; set SKULD_SKIP_DEV=1 to leave it out.
+# Language toolchains are not here: mise installs them per project.
+
+# Building things (also needed to bootstrap the AUR helper) and GitHub from the shell.
+base-devel
+github-cli
+openssh
+
+# One editor ($EDITOR in config/fish) and the tools the seeded fish config aliases
+# and hooks into (ls -> eza, cat -> bat, zoxide, fzf).
+neovim
+ripgrep
+fd
+fzf
+bat
+eza
+zoxide
+
+# Git UI, process monitor, system summary.
+lazygit
+btop
+fastfetch
+
+# Containers are not here: Docker is the heaviest item and not every developer uses it.
+# It is in the "Install apps" menu (`skuld apps add docker`), which also enables
+# docker.socket and adds you to the docker group.
+
+# Per-project toolchains and environment.
+mise
+direnv
+
+# Dotfiles (used by `skuld dotfiles <url>`).
+chezmoi
+
+# Basics a fresh Arch install may lack.
+man-db
+unzip
+
+# Everyday CLI utilities: readable diffs, safe trash, and persistent terminal sessions
+# (jq is already in base.packages).
+git-delta
+trash-cli
+tmux

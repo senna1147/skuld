@@ -1,0 +1,12 @@
+# Packages added to releng's packages.x86_64 for the live environment, one per line.
+# Checked against releng: arch-install-scripts (pacstrap, genfstab, arch-chroot), gptfdisk
+# (sgdisk), parted (partprobe), cryptsetup, btrfs-progs, dosfstools, e2fsprogs, grub, iwd
+# (iwctl, for the Wi-Fi menu), sudo and curl (pulled in by pacman) are already there.
+
+# The installer's menus. Without it the same questions are asked as plain text.
+gum
+# To fix or rerun an install by hand from the live shell.
+git
+# From the [skuld] repository built by iso/build.sh: makes the live system identify as
+# Skuld (os-release, issue), the same way an installed one does.
+skuld-system

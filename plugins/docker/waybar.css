@@ -1,0 +1,15 @@
+/* Invisible when no containers are running; accent pill while active. */
+#custom-docker {
+  margin: 6px 5px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: alpha(@accent, 0.14);
+  color: @text;
+  transition: background 160ms ease;
+}
+#custom-docker:hover { background: alpha(@accent, 0.24); }
+#custom-docker.empty {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}

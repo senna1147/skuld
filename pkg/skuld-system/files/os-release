@@ -1,0 +1,10 @@
+NAME="Skuld Linux"
+PRETTY_NAME="Skuld Linux"
+ID=skuld
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;136;192;208"
+HOME_URL="https://github.com/senna1147/skuld"
+DOCUMENTATION_URL="https://github.com/senna1147/skuld/tree/main/docs"
+SUPPORT_URL="https://github.com/senna1147/skuld/issues"
+BUG_REPORT_URL="https://github.com/senna1147/skuld/issues"

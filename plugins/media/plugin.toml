@@ -1,0 +1,9 @@
+description = "Now playing (MPRIS via playerctl) in the topbar: click to pause, scroll to switch tracks"
+packages = ["playerctl", "python"]
+bin = ["skuld-media"]
+
+[[waybar]]
+bar = "main"
+slot = "right"
+module = "custom/media"
+before = "pulseaudio"

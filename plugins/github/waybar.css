@@ -1,0 +1,24 @@
+/* Invisible when inbox is clear; accent pill when notifications or reviews wait. */
+#custom-github {
+  margin: 6px 5px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: alpha(@text, 0.06);
+  color: @text_dim;
+  transition: background 160ms ease, color 160ms ease;
+}
+#custom-github:hover { background: alpha(@text, 0.13); color: @text; }
+#custom-github.unread {
+  background: alpha(@accent, 0.16);
+  color: @accent;
+}
+#custom-github.unread:hover { background: alpha(@accent, 0.26); }
+#custom-github.unauth {
+  background: transparent;
+  color: @text_faint;
+}
+#custom-github.empty {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}

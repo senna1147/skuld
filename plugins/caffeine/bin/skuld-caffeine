@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Caffeine: inhibit idle lock (hypridle) and automatic sleep via systemd-inhibit.
+#
+# Usage:
+#   skuld-caffeine [toggle]   toggle idle/sleep inhibition (default)
+#   skuld-caffeine on         enable inhibition
+#   skuld-caffeine off        disable inhibition
+#   skuld-caffeine status     print "on" (exit 0) or "off" (exit 1)
+#   skuld-caffeine --waybar   emit JSON status for waybar (signal 15)
+set -euo pipefail
+
+SIGNAL=15
+STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/skuld-caffeine"
+PID_FILE="$STATE_DIR/pid"
+START_FILE="$STATE_DIR/started"
+
+refresh_bar() {
+    pkill -RTMIN+"$SIGNAL" waybar 2>/dev/null || true
+}
+
+notify() {
+    local title=$1 body=${2:-}
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "skuld-caffeine" -u low "$title" "$body" || true
+    fi
+}
+
+clean_state() {
+    rm -f "$PID_FILE" "$START_FILE"
+}
+
+active_pid() {
+    if [[ ! -f "$PID_FILE" ]]; then
+        return 1
+    fi
+    local pid
+    pid=$(<"$PID_FILE")
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+        printf '%s' "$pid"
+        return 0
+    fi
+    clean_state
+    return 1
+}
+
+format_duration() {
+    local secs=$1
+    (( secs < 0 )) && secs=0
+    local h=$(( secs / 3600 ))
+    local m=$(( (secs % 3600) / 60 ))
+    if (( h > 0 )); then
+        printf '%dh %02dm' "$h" "$m"
+    elif (( m > 0 )); then
+        printf '%dm' "$m"
+    else
+        printf '%ds' "$secs"
+    fi
+}
+
+cmd_on() {
+    if active_pid >/dev/null; then
+        refresh_bar
+        return 0
+    fi
+    if ! command -v systemd-inhibit >/dev/null 2>&1; then
+        echo "skuld-caffeine: systemd-inhibit not found" >&2
+        exit 1
+    fi
+    mkdir -p "$STATE_DIR"
+    nohup systemd-inhibit \
+        --what=idle:sleep \
+        --who="skuld-caffeine" \
+        --why="Keep screen awake" \
+        --mode=block \
+        sleep infinity >/dev/null 2>&1 &
+    local pid=$!
+    printf '%s\n' "$pid" > "$PID_FILE"
+    date +%s > "$START_FILE"
+    refresh_bar
+    notify "Caffeine enabled" "Idle lock and sleep inhibited"
+}
+
+cmd_off() {
+    local pid
+    if pid=$(active_pid); then
+        kill "$pid" 2>/dev/null || true
+        local waited=0
+        while kill -0 "$pid" 2>/dev/null && (( waited < 20 )); do
+            sleep 0.05
+            waited=$(( waited + 1 ))
+        done
+    fi
+    clean_state
+    refresh_bar
+    notify "Caffeine disabled" "Normal idle timeout restored"
+}
+
+cmd_toggle() {
+    if active_pid >/dev/null; then
+        cmd_off
+    else
+        cmd_on
+    fi
+}
+
+cmd_status() {
+    if active_pid >/dev/null; then
+        printf 'on\n'
+        return 0
+    fi
+    printf 'off\n'
+    return 1
+}
+
+cmd_waybar() {
+    if active_pid >/dev/null; then
+        local started now dur
+        started=$(cat "$START_FILE" 2>/dev/null || date +%s)
+        now=$(date +%s)
+        dur=$(format_duration $(( now - started )))
+        printf '{"text":"󰅶","tooltip":"Caffeine ON (%s)\\nIdle lock and sleep inhibited\\nClick to disable","class":"on"}\n' "$dur"
+    else
+        printf '{"text":"󰛊","tooltip":"Caffeine OFF\\nClick to keep screen awake","class":"off"}\n'
+    fi
+}
+
+case "${1:-toggle}" in
+    -h|--help)
+        cat <<'EOF'
+Usage: skuld-caffeine [command]
+
+Commands:
+  toggle     Toggle idle and sleep inhibition (default)
+  on         Enable inhibition
+  off        Disable inhibition
+  status     Print "on" (exit 0) or "off" (exit 1)
+  --waybar   Emit waybar JSON status
+EOF
+        ;;
+    toggle)    cmd_toggle ;;
+    on)        cmd_on ;;
+    off)       cmd_off ;;
+    status)    cmd_status ;;
+    --waybar)  cmd_waybar ;;
+    *)         echo "skuld-caffeine: unknown command '$1'" >&2; exit 2 ;;
+esac

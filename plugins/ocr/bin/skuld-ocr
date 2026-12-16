@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Screen OCR: capture a screen region (or read an image file), extract text with
+# tesseract, and copy the result to the Wayland clipboard.
+#
+# Usage:
+#   skuld-ocr                capture a region with slurp + grim
+#   skuld-ocr <image-file>   run OCR on an existing image file
+#   SKULD_OCR_LANG=eng       override tesseract language(s) (default: auto por+eng)
+set -euo pipefail
+
+notify() {
+    local title=$1 body=${2:-} urgency=${3:-normal}
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "skuld-ocr" -u "$urgency" "$title" "$body" || true
+    fi
+}
+
+require_cmd() {
+    local missing=()
+    for cmd in "$@"; do
+        command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
+    done
+    if ((${#missing[@]} > 0)); then
+        local msg="Missing command(s): ${missing[*]}"
+        echo "skuld-ocr: $msg" >&2
+        notify "OCR unavailable" "$msg" critical
+        exit 1
+    fi
+}
+
+pick_lang() {
+    if [[ -n "${SKULD_OCR_LANG:-}" ]]; then
+        printf '%s' "$SKULD_OCR_LANG"
+        return
+    fi
+    local langs
+    langs=$(tesseract --list-langs 2>/dev/null | tail -n +2 || true)
+    local chosen=()
+    for candidate in por eng; do
+        if printf '%s\n' "$langs" | grep -qx "$candidate"; then
+            chosen+=("$candidate")
+        fi
+    done
+    if ((${#chosen[@]} > 0)); then
+        local IFS=+
+        printf '%s' "${chosen[*]}"
+        return
+    fi
+    local first
+    first=$(printf '%s\n' "$langs" | grep -vx 'osd' | head -n 1 || true)
+    printf '%s' "${first:-eng}"
+}
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+    cat <<'EOF'
+Usage: skuld-ocr [image-file]
+
+Select a screen region (or pass an image file), extract text with tesseract,
+and copy the result to the clipboard.
+
+Environment:
+  SKULD_OCR_LANG   Tesseract language(s), e.g. "eng", "por+eng" (default: auto)
+EOF
+    exit 0
+fi
+
+tmp=""
+cleanup() {
+    if [[ -n "$tmp" ]]; then
+        rm -f "$tmp"
+    fi
+}
+trap cleanup EXIT
+
+if [[ $# -gt 0 ]]; then
+    image=$1
+    if [[ ! -f "$image" ]]; then
+        echo "skuld-ocr: file not found: $image" >&2
+        exit 1
+    fi
+    require_cmd tesseract wl-copy
+else
+    require_cmd grim slurp tesseract wl-copy
+    region=$(slurp -d 2>/dev/null) || exit 0
+    [[ -n "$region" ]] || exit 0
+    tmp=$(mktemp --suffix=.png)
+    grim -g "$region" "$tmp"
+    image=$tmp
+fi
+
+lang=$(pick_lang)
+raw=$(tesseract "$image" stdout -l "$lang" --psm 6 2>/dev/null || true)
+
+# Trim leading/trailing blank lines while preserving internal layout
+text=$(printf '%s' "$raw" | sed -e 's/[[:space:]]*$//' | awk '
+    NF { found = 1 }
+    found { lines[++n] = $0; if (NF) last = n }
+    END { for (i = 1; i <= last; i++) print lines[i] }
+')
+
+if [[ -z "$text" ]]; then
+    notify "OCR" "No text found in selection ($lang)" low
+    exit 0
+fi
+
+printf '%s' "$text" | wl-copy
+
+chars=${#text}
+lines=$(printf '%s\n' "$text" | wc -l)
+preview=$(printf '%s\n' "$text" | head -n 1 | cut -c 1-80)
+notify "OCR copied (${chars} chars · ${lines} line(s))" "$preview"

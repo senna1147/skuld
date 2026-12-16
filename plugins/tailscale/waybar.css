@@ -1,0 +1,20 @@
+/* Discreet VPN status pill: faint when off, ok when connected, accent on exit node. */
+#custom-tailscale {
+  margin: 6px 5px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: alpha(@text, 0.06);
+  color: @text_faint;
+  transition: background 160ms ease, color 160ms ease;
+}
+#custom-tailscale:hover { background: alpha(@text, 0.13); color: @text; }
+#custom-tailscale.connected {
+  background: alpha(@ok, 0.16);
+  color: @ok;
+}
+#custom-tailscale.connected:hover { background: alpha(@ok, 0.26); }
+#custom-tailscale.exit-node {
+  background: alpha(@accent, 0.18);
+  color: @accent;
+}
+#custom-tailscale.exit-node:hover { background: alpha(@accent, 0.28); }

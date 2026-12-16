@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/os-release
+Target = etc/issue
+
+[Action]
+Description = Restoring the Skuld identity (os-release, issue)...
+When = PostTransaction
+Exec = /usr/share/skuld-system/skuld-identity

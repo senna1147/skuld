@@ -1,0 +1,13 @@
+// signal 20: `skuld-pomodoro toggle|skip|reset` refreshes the topbar timer at once.
+{
+  "custom/pomodoro": {
+    "exec": "@plugin@/bin/skuld-pomodoro --waybar",
+    "return-type": "json",
+    "interval": 1,
+    "signal": 20,
+    "tooltip": true,
+    "on-click": "@plugin@/bin/skuld-pomodoro toggle",
+    "on-click-right": "@plugin@/bin/skuld-pomodoro skip",
+    "on-click-middle": "@plugin@/bin/skuld-pomodoro reset"
+  }
+}

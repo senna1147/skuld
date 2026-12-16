@@ -1,0 +1,9 @@
+description = "Docker containers in the topbar + fuzzel menu (start, stop, logs, shell) on SUPER+SHIFT+D"
+packages = ["docker", "fuzzel", "libnotify", "python"]
+bin = ["skuld-docker"]
+
+[[waybar]]
+bar = "main"
+slot = "right"
+module = "custom/docker"
+before = "pulseaudio"

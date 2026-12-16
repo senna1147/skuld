@@ -1,0 +1,14 @@
+// signal 17: `skuld-media toggle|next|prev` refreshes the topbar module at once.
+{
+  "custom/media": {
+    "exec": "@plugin@/bin/skuld-media --waybar",
+    "return-type": "json",
+    "interval": 2,
+    "signal": 17,
+    "tooltip": true,
+    "on-click": "@plugin@/bin/skuld-media toggle",
+    "on-click-right": "@plugin@/bin/skuld-media next",
+    "on-scroll-up": "@plugin@/bin/skuld-media next",
+    "on-scroll-down": "@plugin@/bin/skuld-media prev"
+  }
+}

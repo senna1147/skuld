@@ -1,0 +1,27 @@
+# The Skuld project layer as a package: CLI, defaults, themes, plugins, per-user setup.
+# Built by pkg/build.sh, which exports SKULD_SRC (the repository root) and SKULD_PKGVER.
+pkgname=skuld
+pkgver=${SKULD_PKGVER:?run pkg/build.sh}
+pkgrel=1
+pkgdesc="Skuld: CLI, defaults, themes and plugins"
+arch=(any)
+url="https://github.com/senna1147/skuld"
+license=(MIT)
+depends=(python jq curl git imagemagick)
+options=(!strip !debug)
+
+package() {
+    local src=${SKULD_SRC:?} dest=$pkgdir/usr/share/skuld dir
+    install -d "$dest" "$pkgdir/usr/bin"
+    for dir in bin default config themes plugins install migrations registry agents docs; do
+        [[ -d $src/$dir ]] && cp -a --no-preserve=ownership "$src/$dir" "$dest/"
+    done
+    install -m644 "$src/version" "$dest/version"
+    find "$dest" -name __pycache__ -prune -exec rm -rf {} +
+    find "$dest" -type d -exec chmod 755 {} +
+    # cp -a keeps the build tree's modes: a file left 600 there cannot be read by the user
+    # (Hyprland's autostart then dies on import), and a 666 one is writable by everyone.
+    find "$dest" -type f -exec chmod u=rwX,go=rX {} +
+    ln -s /usr/share/skuld/bin/skuld "$pkgdir/usr/bin/skuld"
+    install -Dm644 "$src/LICENSE" "$pkgdir/usr/share/licenses/skuld/LICENSE"
+}

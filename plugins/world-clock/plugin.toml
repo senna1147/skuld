@@ -1,0 +1,9 @@
+description = "World clocks (UTC, NYC, LON, TYO) on the desktop widget, configurable in ~/.config/skuld/world-clock.txt"
+packages = ["python"]
+bin = ["skuld-world-clock"]
+
+[[waybar]]
+bar = "desktop"
+slot = "left"
+module = "custom/world-clock"
+after = "clock#big"

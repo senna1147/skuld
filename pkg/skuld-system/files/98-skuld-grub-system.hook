@@ -1,0 +1,9 @@
+[Trigger]
+Type = Package
+Operation = Upgrade
+Target = skuld-system
+
+[Action]
+Description = Keeping the GRUB menu to one Skuld entry...
+When = PostTransaction
+Exec = /usr/lib/skuld/grub-single-entry

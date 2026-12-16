@@ -1,0 +1,11 @@
+// signal 15: `skuld-caffeine toggle|on|off` refreshes the topbar indicator at once.
+{
+  "custom/caffeine": {
+    "exec": "@plugin@/bin/skuld-caffeine --waybar",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 15,
+    "tooltip": true,
+    "on-click": "@plugin@/bin/skuld-caffeine toggle"
+  }
+}

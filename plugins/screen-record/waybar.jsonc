@@ -1,0 +1,12 @@
+// signal 14: `skuld-record start|stop|toggle` refreshes the topbar indicator at once.
+{
+  "custom/screen-record": {
+    "exec": "@plugin@/bin/skuld-record --waybar",
+    "return-type": "json",
+    "interval": 1,
+    "signal": 14,
+    "tooltip": true,
+    "on-click": "@plugin@/bin/skuld-record toggle",
+    "on-click-right": "@plugin@/bin/skuld-record open-dir"
+  }
+}

@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Scan listening TCP ports via `ss` and open, copy, or stop them via fuzzel.
+
+Usage:
+  skuld-ports [menu]      pick a listening port in fuzzel, then open/copy/kill
+  skuld-ports list        print listening TCP ports to stdout
+  skuld-ports kill <port> send SIGTERM to the process listening on <port>
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+PROC_RE = re.compile(r'\("([^"]+)",pid=(\d+)')
+
+
+def notify(title: str, body: str = "", urgency: str = "normal") -> None:
+    if shutil.which("notify-send"):
+        subprocess.run(
+            ["notify-send", "-a", "skuld-ports", "-u", urgency, title, body],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+def parse_ss(raw: str) -> list[dict]:
+    """Parse `ss -tlnpH` lines into deduplicated port entries."""
+    seen: dict[tuple[int, int | None], dict] = {}
+    for line in raw.splitlines():
+        parts = line.split()
+        if len(parts) < 5:
+            continue
+        local = parts[3]
+        if ":" not in local:
+            continue
+        addr, _, port_str = local.rpartition(":")
+        if not port_str.isdigit():
+            continue
+        port = int(port_str)
+        addr = addr.strip("[]")
+
+        proc_name = ""
+        pid: int | None = None
+        if len(parts) >= 6:
+            tail = " ".join(parts[5:])
+            match = PROC_RE.search(tail)
+            if match:
+                proc_name = match.group(1)
+                pid = int(match.group(2))
+
+        key = (port, pid)
+        if key not in seen:
+            seen[key] = {
+                "port": port,
+                "addr": addr,
+                "proc": proc_name or "unknown",
+                "pid": pid,
+            }
+    return sorted(seen.values(), key=lambda e: (e["port"], e["pid"] or 0))
+
+
+def list_ports() -> list[dict]:
+    if not shutil.which("ss"):
+        notify("Ports unavailable", "Missing command: ss (iproute2)", "critical")
+        print("skuld-ports: missing command 'ss' (install iproute2)", file=sys.stderr)
+        raise SystemExit(1)
+    proc = subprocess.run(["ss", "-tlnpH"], capture_output=True, text=True)
+    if proc.returncode != 0:
+        return []
+    return parse_ss(proc.stdout)
+
+
+def fuzzel_pick(items: list[str], prompt: str, placeholder: str, width: int = 64) -> str | None:
+    if not shutil.which("fuzzel"):
+        print("skuld-ports: missing command 'fuzzel'", file=sys.stderr)
+        raise SystemExit(1)
+    state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    cfg = state / "skuld/fuzzel/fuzzel.ini"
+    cmd = ["fuzzel"]
+    if cfg.is_file():
+        cmd += ["--config", str(cfg)]
+    cmd += [
+        "--dmenu",
+        "--match-mode=fzf",
+        f"--width={width}",
+        f"--lines={min(max(len(items), 1), 14)}",
+        "--prompt", prompt,
+        "--placeholder", placeholder,
+    ]
+    proc = subprocess.run(cmd, input="\n".join(items) + "\n", capture_output=True, text=True)
+    if proc.returncode != 0:
+        return None
+    choice = proc.stdout.strip()
+    return choice or None
+
+
+def kill_pid(pid: int, proc_name: str, port: int, sig: int = signal.SIGTERM) -> int:
+    try:
+        os.kill(pid, sig)
+    except PermissionError:
+        msg = f"Permission denied stopping {proc_name} (PID {pid}) on :{port}"
+        notify("Could not stop process", msg, "critical")
+        print(f"skuld-ports: {msg}", file=sys.stderr)
+        return 1
+    except ProcessLookupError:
+        notify("Already stopped", f"{proc_name} (PID {pid}) is no longer running", "low")
+        return 0
+    sig_name = "SIGKILL" if sig == signal.SIGKILL else "SIGTERM"
+    notify(f"Stopped :{port}", f"Sent {sig_name} to {proc_name} (PID {pid})")
+    return 0
+
+
+def cmd_list() -> int:
+    entries = list_ports()
+    if not entries:
+        print("No listening TCP ports.")
+        return 0
+    for e in entries:
+        pid_s = str(e["pid"]) if e["pid"] is not None else "-"
+        print(f":{e['port']:<6} {e['proc']:<20} pid={pid_s:<8} {e['addr']}")
+    return 0
+
+
+def cmd_kill(port_arg: str) -> int:
+    if not port_arg.isdigit():
+        print(f"skuld-ports: invalid port '{port_arg}'", file=sys.stderr)
+        return 2
+    target = int(port_arg)
+    matches = [e for e in list_ports() if e["port"] == target and e["pid"] is not None]
+    if not matches:
+        print(f"skuld-ports: no user-visible process listening on :{target}", file=sys.stderr)
+        return 1
+    rc = 0
+    for e in matches:
+        rc |= kill_pid(e["pid"], e["proc"], target, signal.SIGTERM)
+    return rc
+
+
+def cmd_menu() -> int:
+    entries = list_ports()
+    if not entries:
+        notify("Ports", "No listening TCP ports found", "low")
+        return 0
+
+    labels = []
+    by_label: dict[str, dict] = {}
+    for e in entries:
+        pid_s = f"pid {e['pid']}" if e["pid"] is not None else "root/other"
+        label = f":{e['port']:<6}  {e['proc']:<18}  {pid_s:<12}  {e['addr']}"
+        labels.append(label)
+        by_label[label] = e
+
+    picked = fuzzel_pick(labels, "󰛳  ", "listening ports")
+    if not picked or picked not in by_label:
+        return 0
+
+    entry = by_label[picked]
+    port = entry["port"]
+    url = f"http://localhost:{port}"
+
+    actions = [
+        f"Open {url}",
+        f"Copy {url}",
+    ]
+    if entry["pid"] is not None:
+        actions.append(f"Stop {entry['proc']} (PID {entry['pid']})")
+        actions.append(f"Force kill -9 {entry['proc']} (PID {entry['pid']})")
+
+    action = fuzzel_pick(actions, f":{port}  ", "choose action", width=52)
+    if not action:
+        return 0
+
+    if action.startswith("Open "):
+        if shutil.which("xdg-open"):
+            subprocess.Popen(
+                ["xdg-open", url],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+    elif action.startswith("Copy "):
+        if shutil.which("wl-copy"):
+            subprocess.run(["wl-copy"], input=url, text=True)
+            notify("Copied URL", url, "low")
+    elif action.startswith("Stop ") and entry["pid"] is not None:
+        return kill_pid(entry["pid"], entry["proc"], port, signal.SIGTERM)
+    elif action.startswith("Force kill ") and entry["pid"] is not None:
+        return kill_pid(entry["pid"], entry["proc"], port, signal.SIGKILL)
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "menu"
+    if cmd in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if cmd == "menu":
+        return cmd_menu()
+    if cmd == "list":
+        return cmd_list()
+    if cmd == "kill":
+        if len(argv) < 3:
+            print("skuld-ports: usage: skuld-ports kill <port>", file=sys.stderr)
+            return 2
+        return cmd_kill(argv[2])
+    print(f"skuld-ports: unknown command '{cmd}'", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

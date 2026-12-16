@@ -1,0 +1,15 @@
+/* Discreet topbar toggle: faint when off, theme accent when inhibiting idle/sleep. */
+#custom-caffeine {
+  margin: 6px 5px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: alpha(@text, 0.06);
+  color: @text_faint;
+  transition: background 160ms ease, color 160ms ease;
+}
+#custom-caffeine:hover { background: alpha(@text, 0.13); color: @text; }
+#custom-caffeine.on {
+  background: alpha(@accent, 0.18);
+  color: @accent;
+}
+#custom-caffeine.on:hover { background: alpha(@accent, 0.28); }

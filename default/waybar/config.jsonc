@@ -1,0 +1,117 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 30,
+  "spacing": 0,
+
+  "modules-left": ["custom/skuld-menu", "hyprland/workspaces", "hyprland/window"],
+  "modules-center": ["clock#date", "clock#time"],
+  "modules-right": ["group/tray-drawer", "custom/skuld-update", "custom/notif", "bluetooth", "network", "pulseaudio"],
+
+  "custom/skuld-menu": {
+    "format": " ",
+    "tooltip-format": "Skuld  (click: apps · right-click: menu)",
+    "on-click": "fuzzel --config ~/.local/state/skuld/fuzzel/fuzzel.ini",
+    "on-click-right": "skuld menu"
+  },
+  "hyprland/workspaces": {
+    "format": "{name}",
+    "on-click": "activate",
+    "sort-by-number": true
+  },
+  "hyprland/window": {
+    "format": "{class}",
+    "max-length": 40,
+    "rewrite": {
+      "com.mitchellh.ghostty": "Ghostty",
+      "firefox": "Firefox",
+      "brave-browser": "Brave",
+      "dev.noctalia.luciole": "Luciole",
+      "dev.noctalia.luciole-chooser": "Files",
+      "org.gnome.Nautilus": "Files",
+      "thunar": "Thunar",
+      "dolphin": "Dolphin",
+      "code": "VS Code",
+      "chromium": "Chromium",
+      "(.*)": "$1"
+    },
+    "separate-outputs": true
+  },
+
+  "clock#date": { "format": "{:%a %d %b}", "tooltip": false },
+  "clock#time": {
+    "format": "{:%H:%M}",
+    "tooltip-format": "<tt>{calendar}</tt>",
+    "calendar": { "mode": "month", "format": { "today": "<b><u>{}</u></b>" } }
+  },
+
+  // collapsible tray: the chevron is the handle, click it to show/hide the rest
+  "group/tray-drawer": {
+    "orientation": "inherit",
+    "drawer": { "transition-duration": 200, "click-to-reveal": true, "transition-left-to-right": true },
+    "modules": ["custom/tray-toggle", "tray", "idle_inhibitor"]
+  },
+  "custom/tray-toggle": { "format": "󰅁", "tooltip-format": "Show / hide tray" },
+  "tray": { "icon-size": 14, "spacing": 8 },
+  "idle_inhibitor": {
+    "format": "{icon}",
+    "format-icons": { "activated": "󰅶", "deactivated": "󰾪" },
+    "tooltip-format-activated": "Screen stays awake",
+    "tooltip-format-deactivated": "Normal idle"
+  },
+  "custom/skuld-update": {
+    "format": "{}",
+    "return-type": "json",
+    "exec": "skuld update --check",
+    "interval": 3600,
+    "signal": 8,
+    "on-click": "skuld update --terminal",
+    "hide-empty-text": true
+  },
+  "custom/notif": {
+    "tooltip": false,
+    "format": "{icon}",
+    "format-icons": {
+      "notification": "󰂚<sup>•</sup>",
+      "none": "󰂜",
+      "dnd-notification": "󰂛", "dnd-none": "󰂛",
+      "inhibited-notification": "󰂚<sup>•</sup>", "inhibited-none": "󰂜",
+      "dnd-inhibited-notification": "󰂛", "dnd-inhibited-none": "󰂛"
+    },
+    "return-type": "json",
+    "exec": "swaync-client -swb",
+    "on-click": "swaync-client -t -sw",
+    "on-click-right": "swaync-client -d -sw",
+    "escape": true
+  },
+  "bluetooth": {
+    "format": "󰂯",
+    "format-off": "󰂲",
+    "format-disabled": "",
+    "format-connected": "󰂱",
+    "tooltip-format-connected": "{device_enumerate}",
+    "on-click": "blueman-manager",
+    "tooltip-format": "Bluetooth  (SUPER+M)"
+  },
+  "network": {
+    "format-wifi": "󰤨",
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰤭",
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)  {ipaddr}\n {bandwidthDownBytes}   {bandwidthUpBytes}",
+    "tooltip-format-ethernet": "{ifname}  {ipaddr}\n {bandwidthDownBytes}   {bandwidthUpBytes}",
+    "tooltip-format-disconnected": "Disconnected",
+    "on-click": "ghostty --class=dev.skuld.wifi -e nmtui-connect",
+    "interval": 3
+  },
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "󰝟",
+    "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
+    "tooltip-format": "{desc} · {volume}%",
+    "scroll-step": 2,
+    "on-click": "pavucontrol",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-scroll-up": "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
+  }
+}

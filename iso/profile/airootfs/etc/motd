@@ -1,0 +1,9 @@
+
+  Skuld live system
+
+  skuld-install            start the installer again
+  skuld-install --plain    the same, with plain text questions
+  skuld-install --detect   what is on the disks, and how much of each is free
+  iwctl                    Wi-Fi by hand (the installer also has a Wi-Fi menu)
+  /tmp/skuld-install.log   what the last run did
+

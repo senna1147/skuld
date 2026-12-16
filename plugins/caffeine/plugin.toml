@@ -1,0 +1,9 @@
+description = "Keep screen awake (inhibit idle and sleep) from the topbar"
+packages = ["libnotify"]
+bin = ["skuld-caffeine"]
+
+[[waybar]]
+bar = "main"
+slot = "right"
+module = "custom/caffeine"
+before = "pulseaudio"

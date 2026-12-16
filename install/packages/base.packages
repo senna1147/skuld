@@ -1,0 +1,99 @@
+# Skuld base: the desktop every user gets. Official repos (core/extra) only.
+# Every line needs a reason that applies to nearly every user (docs/ARCHITECTURE.md).
+# Qt/KDE pieces live in qt.packages (optional), developer tools in dev.packages,
+# AUR-only packages in aur.packages.
+
+# Compositor and session: Hyprland plus its lock screen, idle daemon, polkit agent
+# (started from default/hypr/skuld.lua) and colour picker (SUPER+period).
+hyprland
+hyprlock
+hypridle
+hyprpolkitagent
+hyprpicker
+# Portals: screen sharing/screenshots (hyprland) and file chooser for GTK/Flatpak apps (gtk).
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+
+# Login: greetd + tuigreet. A few MB, no Qt and no X server, configured with one TOML
+# file. sddm would pull qt6-base, qt6-declarative and xorg-server just to show a login.
+greetd
+greetd-tuigreet
+
+# Bar, wallpaper (awww for smooth transitions + GIF/WebP, swaybg fallback), launcher, notifications.
+waybar
+awww
+swaybg
+fuzzel
+swaync
+libnotify
+# Visual wallpaper picker (GTK4 + PyGObject) and laptop brightness keys/OSD.
+gtk4
+python-gobject
+brightnessctl
+
+# Terminal, login shell and the prompt (config/fish and config/starship.toml are seeded).
+ghostty
+fish
+starship
+
+# Screenshots (grim+slurp, annotated in satty) and clipboard history (cliphist).
+grim
+slurp
+satty
+wl-clipboard
+cliphist
+
+# Audio: PipeWire with the Pulse shim (most apps still speak Pulse) and its ALSA bridge
+# (older apps that only know ALSA), WirePlumber (wpctl volume keys), the mixer, media
+# keys, and the UCM profiles that give laptop codecs their internal mic and headset
+# detection. The SOF firmware of recent Intel laptops is added by the ISO installer,
+# which detects that hardware.
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+pavucontrol
+playerctl
+alsa-ucm-conf
+
+# Default video player (mimeapps.list video/* is seeded to mpv by 30-seed-config.sh).
+mpv
+
+# Network (nm-applet in autostart, nmtui on SUPER+N, the regulatory database Wi-Fi needs
+# for its channels) and Bluetooth (blueman on SUPER+M, bluetoothctl from bluez-utils).
+networkmanager
+network-manager-applet
+wireless-regdb
+bluez
+bluez-utils
+blueman
+
+# File manager (SUPER+E), the gvfs backends that give it trash, MTP phones and network
+# shares, and udisks2 so USB sticks and other drives can be mounted from it. Native Wayland
+# (no GTK/Qt toolkit overhead) and also serves as the xdg-desktop-portal file chooser.
+luciole
+gvfs
+udisks2
+
+# Theming: GTK theme, icons and the fonts named in default/ and themes/ CSS
+# (IBM Plex Mono, Inter, Symbols Nerd Font and Symbols Nerd Font Mono),
+# plus Noto as the Unicode and emoji fallback.
+adw-gtk-theme
+papirus-icon-theme
+ttf-ibm-plex
+inter-font
+ttf-nerd-fonts-symbols
+ttf-nerd-fonts-symbols-mono
+noto-fonts
+noto-fonts-emoji
+
+# Runtime of the skuld CLI and its built-in plugins: bin/skuld is Python, plugins use
+# jq and curl, wallpapers and theme previews use ImageMagick, `skuld update` uses git.
+python
+jq
+curl
+git
+imagemagick
+
+# The browser is not in this list: it is chosen at install time (Brave by default; the
+# ISO installer asks, install.sh reads SKULD_BROWSER) and opened with `skuld browser`.

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation · Skuld</title>
+<meta name="description" content="Skuld documentation: install on a blank machine or on Arch, the keybinds and the skuld command, themes, plugins and updates.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f4f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2328" media="(prefers-color-scheme: dark)">
+<script>
+/* Light or dark mode, set before the first paint: the saved choice, or the system's. */
+(function (d, mode) {
+  if (!window.CSS || !CSS.supports("color", "light-dark(#000, #fff)")) return;
+  try { mode = localStorage.getItem("skuld-mode"); } catch (e) { /* storage blocked */ }
+  if (mode !== "light" && mode !== "dark") mode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  d.documentElement.dataset.mode = d.querySelector('meta[name="color-scheme"]').content = mode;
+  d.querySelectorAll('meta[name="theme-color"]').forEach(function (m, i) { m.media = (mode === "dark") === (i === 1) ? "all" : "not all"; });
+})(document);
+</script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/css/skuld.css?v=0.4.0">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Documentation · Skuld">
+<meta property="og:description" content="Skuld documentation: install on a blank machine or on Arch, the keybinds and the skuld command, themes, plugins and updates.">
+<meta property="og:image" content="https://senna1147.github.io/skuld/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="container head-inner">
+    <a class="brand" href="../index.html" aria-label="Skuld, home"><svg viewBox="118 76 276 360" aria-hidden="true"><path fill="currentColor" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="currentColor" transform="rotate(180 256 256)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--slash)" d="M266 216h28l-48 80h-28z"/></svg><span>skuld</span></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div class="menu" id="menu">
+      <nav class="nav" aria-label="Main">
+        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="../themes.html">Themes</a>
+        <a href="../plugins.html">Plugins</a>
+        <a href="https://github.com/senna1147/skuld">GitHub</a>
+      </nav>
+      <div class="nav-tools"><button class="theme-toggle" type="button" data-mode-toggle aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.8 8.8 0 1 1 9.4 3.5a7.2 7.2 0 0 0 11.1 11.1z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5M4.6 4.6l2.5 2.5M16.9 16.9l2.5 2.5M19.4 4.6l-2.5 2.5M7.1 16.9l-2.5 2.5"/></svg></button></div>
+    </div>
+    <a class="btn btn-sm" href="../docs/install.html">Install</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="container page-hero-inner">
+      <h1>Docs</h1>
+      <p class="lead">
+        Install Skuld, learn the keys, write your own theme. For anything not here, the Arch Wiki applies.
+      </p>
+      
+    </div>
+    <canvas data-blueprint="exploded" data-names="~/.local/state/skuld|~/.config/skuld|/usr/share/skuld" aria-hidden="true"></canvas>
+  </section>
+
+  <div class="container docs-wrap">
+    <aside class="docs-side">
+      <div class="side-group">
+        <p class="side-label">Start here</p>
+        <a href="index.html" class="on">Overview</a>
+        <a href="install.html">Install</a>
+        <a href="usage.html">Using Skuld</a>
+      </div>
+      <div class="side-group">
+        <p class="side-label">Reference</p>
+        <a href="../themes.html">Themes</a>
+        <a href="../plugins.html">Plugins</a>
+        <a href="https://github.com/senna1147/skuld/blob/main/docs/ARCHITECTURE.md">Architecture ↗</a>
+        <a href="https://github.com/senna1147/skuld/tree/main/registry">Registry ↗</a>
+      </div>
+    </aside>
+
+    <article class="prose">
+      <h2>Quick start</h2>
+      <p>
+        On an existing Arch system, as your normal user. This clones the repository to
+        <code>~/.local/share/skuld</code> and runs the installer:
+      </p>
+      <pre><code>curl -fsSL https://raw.githubusercontent.com/senna1147/skuld/main/install.sh | bash</code></pre>
+      <p>Then look around:</p>
+      <pre><code>skuld theme menu     # SUPER+T: the palettes, with colour swatches
+skuld doctor         # dependencies, fragments and the state layer
+skuld welcome        # the keybinds and commands worth knowing</code></pre>
+      <p>
+        On a blank machine, build the ISO and follow the <a href="install.html#iso">install guide</a>. It asks a handful of
+        questions (keyboard, network, disk, user, encryption) and leaves you at a login
+        prompt with the desktop ready.
+      </p>
+
+      <div class="docs-cards">
+        <a class="dcard" href="install.html">
+          <h3>Install</h3>
+          <p>The ISO, the script for existing Arch systems, and what happens after the first boot.</p>
+        </a>
+        <a class="dcard" href="usage.html">
+          <h3>Using Skuld</h3>
+          <p>Keybinds, the <code>skuld</code> command, themes, wallpapers, apps and updates.</p>
+        </a>
+        <a class="dcard" href="../themes.html">
+          <h3>Themes</h3>
+          <p>Eighteen built-in palettes, what a theme controls, and how to write your own.</p>
+        </a>
+        <a class="dcard" href="../plugins.html">
+          <h3>Plugins</h3>
+          <p>The 15 built-ins, enabling plugins from a URL or the registry, and a skeleton.</p>
+        </a>
+      </div>
+
+      <h2>What <code>skuld</code> does</h2>
+      <p>
+        Skuld keeps three layers with one owner each. <code>skuld apply</code> merges the
+        project defaults, your overrides, the enabled plugins and the active theme into
+        the state layer, and that is what Hyprland, waybar, Ghostty, fuzzel, swaync and
+        the rest actually load.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Layer</th><th>Path</th><th>Owner</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Project</td>
+              <td><code>/usr/share/skuld</code> or <code>~/.local/share/skuld</code></td>
+              <td>This repository: the CLI, defaults, themes, plugins</td>
+            </tr>
+            <tr>
+              <td>User</td>
+              <td><code>~/.config/skuld</code>, <code>~/.config/hypr</code></td>
+              <td>You: your theme, plugins, overrides and dotfiles</td>
+            </tr>
+            <tr>
+              <td>State</td>
+              <td><code>~/.local/state/skuld</code></td>
+              <td>Generated by <code>skuld apply</code>; never edited</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Nothing on a machine edits the project layer, and nothing edits the state layer.
+        Updating is a package upgrade (or a <code>git pull</code> on a checkout) followed by migrations and <code>skuld apply</code>.
+      </p>
+
+      <h2>Read the source</h2>
+      
+      <ul>
+        <li><a href="https://github.com/senna1147/skuld/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>: the layers, the layout and the contracts.</li>
+        <li><a href="https://github.com/senna1147/skuld/blob/main/docs/themes.md">docs/themes.md</a>: every colour key, optional tables, inheritance.</li>
+        <li><a href="https://github.com/senna1147/skuld/blob/main/docs/plugins.md">docs/plugins.md</a>: <code>plugin.toml</code>, bar placement, lookup order.</li>
+        <li><a href="https://github.com/senna1147/skuld/blob/main/iso/README.md">iso/README.md</a>: the installer, the ISO build and the VM tests.</li>
+        <li><a href="https://github.com/senna1147/skuld/blob/main/pkg/README.md">pkg/README.md</a>: packages and the signed <code>[skuld]</code> repository.</li>
+        <li><a href="https://github.com/senna1147/skuld/blob/main/install/README.md">install/README.md</a>: the script for existing Arch systems.</li>
+      </ul>
+
+      
+
+      <div class="docs-meta">
+        <span>Last updated December 2026</span>
+        <span><a href="https://github.com/senna1147/skuld/blob/main/site/docs/index.html">Edit this page ↗</a></span>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="../index.html"><svg viewBox="118 76 276 360" aria-hidden="true"><path fill="currentColor" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="currentColor" transform="rotate(180 256 256)" d="M388 80L202 80C146 80 122 104 122 160L122 210C122 264 146 286 202 286L206 286L242 226L202 226C186 226 180 220 180 204L180 160C180 144 186 138 202 138L352 138Z"/><path fill="var(--slash)" d="M266 216h28l-48 80h-28z"/></svg><span>skuld</span></a>
+        <p>Made by <a href="https://github.com/senna1147">João Marco</a> in Brazil.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Docs</h4>
+        <a href="../docs/index.html">Overview</a>
+        <a href="../docs/install.html">Install</a>
+        <a href="../docs/usage.html">Using Skuld</a>
+        <a href="../themes.html">Themes</a>
+        <a href="../plugins.html">Plugins</a>
+      </div>
+      <div class="foot-col">
+        <h4>Project</h4>
+        <a href="https://github.com/senna1147/skuld">GitHub</a>
+        <a href="https://github.com/senna1147/skuld/releases">Releases</a>
+        <a href="https://github.com/senna1147/skuld/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+        <a href="https://github.com/senna1147/skuld/tree/main/registry">Plugin registry</a>
+        <a href="https://github.com/senna1147/skuld-dotfiles">Dotfiles</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>Skuld Linux 0.4.0</span>
+      <a href="https://github.com/senna1147/skuld/blob/main/LICENSE">MIT License</a>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/themes-data.js?v=0.4.0"></script>
+<script src="../assets/js/machine.js?v=0.4.0"></script>
+<script src="../assets/js/site.js?v=0.4.0"></script>
+<script src="../assets/js/theme.js?v=0.4.0"></script>
+</body>
+</html>

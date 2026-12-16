@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Now playing (MPRIS via playerctl) for the Skuld topbar.
+
+Usage:
+  skuld-media --waybar      emit JSON status for waybar (signal 17)
+  skuld-media toggle        play/pause active player
+  skuld-media next          next track
+  skuld-media prev          previous track
+  skuld-media status        print concise human-readable line
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+SIGNAL = 17
+MAX_LEN = int(os.environ.get("SKULD_MEDIA_MAX_LEN", "36") or "36")
+SEP = "\x1f"
+
+
+def run_playerctl(args: list[str]) -> str | None:
+    if not shutil.which("playerctl"):
+        return None
+    proc = subprocess.run(
+        ["playerctl", *args],
+        capture_output=True,
+        text=True,
+        timeout=2,
+    )
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.strip()
+
+
+def refresh_bar() -> None:
+    subprocess.run(
+        ["pkill", f"-RTMIN+{SIGNAL}", "waybar"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def fmt_time(raw: str) -> str:
+    try:
+        secs = int(float(raw))
+    except ValueError:
+        return ""
+    if secs < 0:
+        return ""
+    mins, rem = divmod(secs, 60)
+    hours, mins = divmod(mins, 60)
+    if hours:
+        return f"{hours}:{mins:02d}:{rem:02d}"
+    return f"{mins:02d}:{rem:02d}"
+
+
+def truncate(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    return text[: max(1, limit - 1)].rstrip() + "…"
+
+
+def pick_player() -> dict | None:
+    fmt = SEP.join([
+        "{{playerName}}",
+        "{{status}}",
+        "{{artist}}",
+        "{{title}}",
+        "{{album}}",
+        "{{position}}",
+        "{{mpris:length}}",
+    ])
+    raw = run_playerctl(["metadata", "--all-players", "--format", fmt])
+    if not raw:
+        return None
+
+    candidates = []
+    for line in raw.splitlines():
+        parts = line.split(SEP)
+        if len(parts) < 7:
+            continue
+        player, status, artist, title, album, pos_us, len_us = [p.strip() for p in parts[:7]]
+        if status not in ("Playing", "Paused"):
+            continue
+        if not title and not artist:
+            continue
+        candidates.append({
+            "player": player,
+            "status": status,
+            "artist": artist,
+            "title": title,
+            "album": album,
+            "pos": fmt_time(str(int(pos_us) / 1_000_000)) if pos_us.isdigit() else "",
+            "length": fmt_time(str(int(len_us) / 1_000_000)) if len_us.isdigit() else "",
+        })
+
+    if not candidates:
+        return None
+    for item in candidates:
+        if item["status"] == "Playing":
+            return item
+    return candidates[0]
+
+
+def waybar_payload(track: dict | None) -> dict:
+    if not track:
+        return {"text": "", "tooltip": "", "class": "empty"}
+
+    playing = track["status"] == "Playing"
+    icon = "󰐊" if playing else "󰏤"
+    if track["artist"] and track["title"]:
+        label = f"{track['artist']} — {track['title']}"
+    else:
+        label = track["title"] or track["artist"]
+
+    text = f"{icon} {truncate(label, MAX_LEN)}"
+
+    lines = [f"<b>{html.escape(track['title'] or track['artist'])}</b>"]
+    if track["artist"] and track["title"]:
+        lines.append(html.escape(track["artist"]))
+    if track["album"]:
+        lines.append(f"<i>{html.escape(track['album'])}</i>")
+
+    meta_bits = [track["player"], track["status"].lower()]
+    if track["pos"] and track["length"]:
+        meta_bits.append(f"{track['pos']} / {track['length']}")
+    elif track["pos"]:
+        meta_bits.append(track["pos"])
+    lines.append(html.escape(" · ".join(meta_bits)))
+    lines.append("Click: play/pause · Scroll: next/prev")
+
+    return {
+        "text": text,
+        "tooltip": "\n".join(lines),
+        "class": "playing" if playing else "paused",
+    }
+
+
+def control(action: str) -> int:
+    mapping = {"toggle": "play-pause", "next": "next", "prev": "previous"}
+    cmd = mapping[action]
+    track = pick_player()
+    args = ["-p", track["player"], cmd] if track else [cmd]
+    run_playerctl(args)
+    refresh_bar()
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "status"
+    if cmd in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if cmd == "--waybar":
+        print(json.dumps(waybar_payload(pick_player()), ensure_ascii=False))
+        return 0
+    if cmd in ("toggle", "next", "prev"):
+        return control(cmd)
+    if cmd == "status":
+        payload = waybar_payload(pick_player())
+        if payload["text"]:
+            print(payload["text"])
+            return 0
+        return 1
+    print(f"skuld-media: unknown command '{cmd}'", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

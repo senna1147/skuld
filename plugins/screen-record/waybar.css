@@ -1,0 +1,16 @@
+/* Invisible when idle; live red pill with elapsed timer while recording. */
+#custom-screen-record {
+  margin: 6px 5px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: alpha(@error, 0.18);
+  color: @error;
+  font-weight: 600;
+  transition: background 160ms ease;
+}
+#custom-screen-record:hover { background: alpha(@error, 0.28); }
+#custom-screen-record.idle {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}

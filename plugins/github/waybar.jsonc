@@ -1,0 +1,12 @@
+// signal 19: `skuld-github refresh` updates the topbar indicator immediately.
+{
+  "custom/github": {
+    "exec": "@plugin@/bin/skuld-github --waybar",
+    "return-type": "json",
+    "interval": 300,
+    "signal": 19,
+    "tooltip": true,
+    "on-click": "@plugin@/bin/skuld-github menu",
+    "on-click-right": "@plugin@/bin/skuld-github refresh"
+  }
+}

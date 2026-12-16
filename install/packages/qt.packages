@@ -1,0 +1,13 @@
+# Skuld OPTIONAL Qt/KDE pieces. Not installed by default: set SKULD_WITH_QT=1.
+# They are kept out of base.packages because plasma-workspace alone pulls a large part
+# of KDE Plasma. Without them the desktop works; the file manager is Luciole (base), which
+# does not need any of this. What is missing without them:
+#   - Qt colours from the theme (`skuld theme set` calls plasma-apply-colorscheme)
+#   - native Wayland for Qt apps (otherwise they run under XWayland)
+
+# Native Wayland backends for Qt 5 and Qt 6 apps.
+qt5-wayland
+qt6-wayland
+
+# plasma-apply-colorscheme, used by the theme system for Qt colours.
+plasma-workspace
