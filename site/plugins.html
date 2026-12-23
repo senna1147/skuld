@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugins · Skuld</title>
-<meta name="description" content="The 15 built-in Skuld plugins, enabling one from a URL or the registry, and writing your own.">
+<meta name="description" content="The 16 built-in Skuld plugins, enabling one from a URL or the registry, and writing your own.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f4f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b2328" media="(prefers-color-scheme: dark)">
@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="assets/css/skuld.css?v=0.4.0-2">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Plugins · Skuld">
-<meta property="og:description" content="The 15 built-in Skuld plugins, enabling one from a URL or the registry, and writing your own.">
+<meta property="og:description" content="The 16 built-in Skuld plugins, enabling one from a URL or the registry, and writing your own.">
 <meta property="og:image" content="https://senna1147.github.io/skuld/assets/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
 </head>
@@ -54,7 +54,7 @@
     <div class="container page-hero-inner">
       <h1>Plugins</h1>
       <p class="lead">
-        A plugin adds a bar module, a keybind or a command. 15 come with Skuld; weather and clipboard are on from the start.
+        A plugin adds a bar module, a keybind or a command. 16 come with Skuld; weather and clipboard are on from the start.
       </p>
       
     </div>
@@ -64,6 +64,11 @@
   <section class="section">
     <div class="container">
       <div class="pgrid">
+        <article class="pcard">
+          <h2>ai</h2>
+          <p><kbd>SUPER</kbd>+<kbd>A</kbd> opens the coding agents you have installed, your editor or lazygit on a project. Each agent can work in its own git worktree.</p>
+          <div class="add"><code>skuld plugin add ai</code><button class="copy" type="button" data-copy-text="skuld plugin add ai" aria-label="Copy the command for ai">Copy</button></div>
+        </article>
         <article class="pcard">
           <h2>clipboard</h2>
           <p><kbd>SUPER</kbd>+<kbd>V</kbd> or <kbd>SUPER</kbd>+<kbd>C</kbd> opens the clipboard history in a fuzzel picker.</p>
@@ -191,7 +196,7 @@ skuld plugin remove clipboard</pre>
             </thead>
             <tbody>
               <tr><td><code>~/.config/skuld/plugins/</code></td><td>You</td><td>Your own plugins; wins over a built-in with the same name.</td></tr>
-              <tr><td><code>$SKULD_PATH/plugins/</code></td><td>The project</td><td>The built-ins: the 15 above.</td></tr>
+              <tr><td><code>$SKULD_PATH/plugins/</code></td><td>The project</td><td>The built-ins: the 16 above.</td></tr>
               <tr><td><code>$SKULD_PATH/vendor/</code></td><td>Cloned by Skuld</td><td>Plugins installed from a URL or the registry.</td></tr>
             </tbody>
           </table>

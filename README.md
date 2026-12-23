@@ -82,6 +82,7 @@ skuld keybinds              # search live Hyprland shortcuts
 skuld apps list             # recommended apps, by category
 skuld plugin add clipboard  # enable a plugin
 skuld update                # update, migrate, re-apply
+skuld update --system       # the same, plus every pacman and AUR package
 skuld doctor                # tells you what is wrong, exits 1 if anything is
 ```
 
@@ -96,7 +97,7 @@ Retro family. The wallpaper theme takes its colours from whatever wallpaper you 
 **Plugins** ([docs/plugins.md](docs/plugins.md)) each add one thing, usually a topbar
 module plus a keybind. Enable only what you use:
 
-`clipboard`, `emoji`, `ocr`, `screen-record`, `scratch-notes`, `docker`, `github`,
+`ai`, `clipboard`, `emoji`, `ocr`, `screen-record`, `scratch-notes`, `docker`, `github`,
 `ports`, `tailscale`, `pomodoro`, `media`, `night-light`, `caffeine`, `weather` and
 `world-clock`. `skuld plugin list` lists them.
 

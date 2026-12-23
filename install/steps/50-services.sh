@@ -29,6 +29,7 @@ enable_system() {
 
 enable_system NetworkManager.service
 enable_system bluetooth.service
+enable_system paccache.timer   # weekly: keeps the last three versions of each package
 
 if [[ -e /etc/systemd/system/display-manager.service ]]; then
     say "a display manager is already enabled ($(readlink -f /etc/systemd/system/display-manager.service)): leaving it"

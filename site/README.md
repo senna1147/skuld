@@ -20,7 +20,7 @@ python3 -m http.server 8000 -d site
 | `docs/install.html` | The ISO, the script for existing Arch systems, first boot, updates. |
 | `docs/usage.html` | Keybinds, the `skuld` command, themes, plugins, apps, dotfiles. |
 | `themes.html` | All 19 built-in themes, generated from the theme files. |
-| `plugins.html` | The 15 built-in plugins and how to write one. |
+| `plugins.html` | The 16 built-in plugins and how to write one. |
 | `assets/` | Stylesheet, scripts, favicon, screenshots and theme thumbnails. |
 
 ## Theme cards and palette data

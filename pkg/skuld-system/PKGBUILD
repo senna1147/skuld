@@ -4,11 +4,11 @@
 pkgname=skuld-system
 pkgver=${SKULD_PKGVER:?run pkg/build.sh}
 pkgrel=1
-pkgdesc="Skuld system integration: identity, snapshots, zram"
+pkgdesc="Skuld system integration: identity, snapshots, zram, package cache cleanup"
 arch=(any)
 url="https://github.com/senna1147/skuld"
 license=(MIT)
-depends=(filesystem btrfs-progs zram-generator)
+depends=(filesystem btrfs-progs zram-generator pacman-contrib)
 install=skuld-system.install
 options=(!strip !debug)
 
@@ -25,4 +25,8 @@ package() {
     install -Dm755 "$f/skuld-identity" "$pkgdir/usr/share/skuld-system/skuld-identity"
     install -Dm644 "$f/zram-generator.conf" "$pkgdir/usr/lib/systemd/zram-generator.conf"
     install -Dm644 "$f/99-skuld-zram.conf" "$pkgdir/usr/lib/sysctl.d/99-skuld-zram.conf"
+    # Weekly paccache run (pacman-contrib), enabled here so existing machines get it too.
+    # `systemctl mask paccache.timer` turns it off.
+    install -d "$pkgdir/usr/lib/systemd/system/timers.target.wants"
+    ln -s ../paccache.timer "$pkgdir/usr/lib/systemd/system/timers.target.wants/paccache.timer"
 }

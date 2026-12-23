@@ -55,6 +55,23 @@ hl.env("GTK_IM_MODULE", "simple") -- without it dead keys (accents) do not work 
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
 
+-- Theme colours for fzf and lazygit. Both refuse to start when a file named here is
+-- missing, so only existing ones are passed. Your own lazygit config is read first.
+local function existing(path)
+    local f = io.open(path, "r")
+    if f then f:close() return path end
+end
+local state = (os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")) .. "/skuld"
+local fzf_theme = existing(state .. "/fzf/fzfrc")
+if fzf_theme and not os.getenv("FZF_DEFAULT_OPTS_FILE") then
+    hl.env("FZF_DEFAULT_OPTS_FILE", fzf_theme)
+end
+local lazygit_theme = existing(state .. "/lazygit/theme.yml")
+if lazygit_theme and not os.getenv("LG_CONFIG_FILE") then
+    local own = existing((os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")) .. "/lazygit/config.yml")
+    hl.env("LG_CONFIG_FILE", own and (own .. "," .. lazygit_theme) or lazygit_theme)
+end
+
 -- ── autostart ────────────────────────────────
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd --all")

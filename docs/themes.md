@@ -198,6 +198,10 @@ only `desktop`.
 | Qt/KDE (Dolphin) | a `Skuld-<theme>` colour scheme in `~/.local/share/color-schemes`, applied with `plasma-apply-colorscheme` |
 | hyprlock | generated `~/.local/state/skuld/hypr/hyprlock.conf` (wallpaper, palette, rounding, blur), sourced by `~/.config/hypr/hyprlock.conf` |
 | starship | generated `~/.local/state/skuld/starship.toml` with `[palettes.skuld]`, loaded via `STARSHIP_CONFIG` in fish |
+| lazygit | generated `~/.local/state/skuld/lazygit/theme.yml`, read after your own config through `LG_CONFIG_FILE` |
+| delta | generated `~/.local/state/skuld/delta/theme.gitconfig`, included by the seeded `~/.config/git/config` |
+| fzf | generated `~/.local/state/skuld/fzf/fzfrc`, loaded via `FZF_DEFAULT_OPTS_FILE` |
+| tmux | generated `~/.local/state/skuld/tmux/theme.conf`, sourced by the seeded `~/.config/tmux/tmux.conf` |
 | btop | generated `~/.local/state/skuld/btop/skuld.theme` (linked into `~/.config/btop/themes/skuld.theme` when btop is installed) |
 | Luciole | generated `~/.local/state/skuld/luciole/colors.toml` (linked into `~/.config/luciole/colors.toml` when Luciole is installed; live-reloaded on theme switch) |
 

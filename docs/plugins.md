@@ -208,6 +208,13 @@ Generated files live in `~/.local/state/skuld/`. Do not edit them; run `skuld ap
 
 ## Built-in plugins
 
+**ai** opens coding agents, your editor or `lazygit` on a project. `SUPER+A` shows a menu with
+the agents that are installed (Claude Code, Codex, Muse, OpenCode), `SUPER+SHIFT+A` changes the
+project, and `SUPER+ALT` with `C`, `X`, `M`, `E` or `G` opens Claude Code, Codex, Muse, the
+editor or `lazygit` directly. `SUPER+ALT+A` opens every agent at once, each in its own git
+worktree. Projects are the folders in `~/Projects` (or `~/Code`, `~/src`, `~/www`...); choose
+another folder with `hl.env("SKULD_AI_PROJECTS", "/path")` in `~/.config/hypr/hyprland.lua`.
+
 **clipboard** keeps a clipboard history, using `cliphist` and `fuzzel`. `SUPER+V` and `SUPER+C`
 open the history menu, and `SUPER+SHIFT+C` deletes the selected item. The `clip-menu` script
 also takes `delete` and `wipe`. The plugin has no bar module; its binds live in its own

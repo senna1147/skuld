@@ -97,3 +97,7 @@ imagemagick
 
 # The browser is not in this list: it is chosen at install time (Brave by default; the
 # ISO installer asks, install.sh reads SKULD_BROWSER) and opened with `skuld browser`.
+
+# paccache: the weekly paccache.timer keeps the last three versions of each package, so the
+# pacman cache does not grow forever.
+pacman-contrib

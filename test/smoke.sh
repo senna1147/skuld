@@ -283,13 +283,142 @@ fi
 if skuld artcraft add no-such-app 2> /dev/null; then echo "artcraft accepted an unknown app"; exit 1; fi
 # the recommended-apps catalogue: every category is there and every advertised app parses
 skuld apps list | grep -q '^Creative:' || { echo "apps list has no Creative category"; exit 1; }
-for app in ArtCraft Launcher OpenCode Antigravity Discord Docker Spotify Brave \
+for app in ArtCraft Launcher 'Claude Code' Codex ChatGPT OpenCode Antigravity Discord Docker Spotify Brave \
     'Visual Studio Code' Blender; do
     skuld apps list | grep -qF "$app" || { echo "apps list is missing: $app"; exit 1; }
 done
 if skuld apps add no-such-app 2> /dev/null; then echo "apps accepted an unknown app"; exit 1; fi
 env -u CLAUDE_CONFIG_DIR PATH="/usr/bin:/bin" HOME="$home" SKULD_PATH="$root" "$root/bin/skuld" agents > /dev/null
 [ -f "$home/.claude/skills/skuld/SKILL.md" ]
+
+# Codex and Muse are set up when installed; the apps that need a working folder get one, an
+# entry from an older Skuld without it is repaired, and the user's own entries are kept
+agents_home=$home/agents-home
+mkdir -p "$agents_home/bin" "$agents_home/.codex" "$agents_home/.config/muse"
+for tool in anicraft-cli photocraft-cli muse codex; do
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "$HOME/%s.log"\n' "$tool" > "$agents_home/bin/$tool"
+    chmod +x "$agents_home/bin/$tool"
+done
+printf '{"theme": "x", "mcpServers": {"anicraft": {"type": "stdio", "command": "anicraft-cli", "args": ["mcp"]}, "photocraft": {"command": "mine"}}}' \
+    > "$agents_home/.claude.json"
+printf '[mcp_servers.photocraft]\ncommand = "mine"\n' > "$agents_home/.codex/config.toml"
+env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u XDG_CONFIG_HOME -u SKULD_CONFIG_DIR PATH="$agents_home/bin:/usr/bin:/bin" \
+    HOME="$agents_home" SKULD_PATH="$root" "$root/bin/skuld" agents > /dev/null
+python3 - "$agents_home" << 'PY'
+import json, sys
+from pathlib import Path
+
+home = Path(sys.argv[1])
+folder = home / "Documents/ArtCraft/Agents/AniCraft"
+args = ["mcp", "--automation-read-root", str(folder), "--automation-write-root", str(folder)]
+assert folder.is_dir()
+claude = json.loads((home / ".claude.json").read_text())
+assert claude["theme"] == "x" and claude["mcpServers"]["anicraft"]["args"] == args, claude
+assert claude["mcpServers"]["photocraft"] == {"command": "mine"}, claude
+muse = json.loads((home / ".config/muse/settings.json").read_text())
+assert muse["mcpServers"]["anicraft"]["args"] == args and muse["schema_version"] == 1, muse
+codex = (home / "codex.log").read_text().splitlines()
+assert f"mcp add anicraft -- anicraft-cli {' '.join(args)}" in codex, codex
+assert not any(line.startswith("mcp add photocraft") for line in codex), codex
+assert (home / ".agents/skills/skuld/SKILL.md").is_file()
+PY
+
+# notifications start through the user unit (one daemon, not two), and directly without it;
+# `update --system` upgrades packages before the checkout, a plain update leaves them alone
+python3 - "$root" << 'PY'
+import argparse, subprocess, sys
+from types import SimpleNamespace
+sys.path.insert(0, sys.argv[1] + "/bin")
+from skuld_cli import apply, system
+
+def start(running, unit_works):
+    calls = []
+    apply.shutil = SimpleNamespace(which=lambda name: name)
+    apply.procs = lambda name: {1: [name]} if running else {}
+    apply.spawn = lambda cmd: calls.append(cmd)
+    def quiet(cmd, **kw):
+        calls.append(cmd)
+        return SimpleNamespace(returncode=0 if unit_works else 4)
+    apply.quiet = quiet
+    apply.start_swaync()
+    return calls
+
+unit = ["systemctl", "--user", "start", "swaync.service"]
+assert unit in start(False, True) and ["swaync"] not in start(False, True)
+assert ["swaync"] in start(False, False)
+assert start(True, True) == [["swaync-client", "-rs"]]
+
+def update(flag):
+    calls = []
+    system.shutil = SimpleNamespace(which=lambda name: name if name in ("pacman", "yay") else None)
+    system.subprocess = SimpleNamespace(DEVNULL=subprocess.DEVNULL, SubprocessError=subprocess.SubprocessError,
+        run=lambda cmd, **kw: calls.append([c for c in cmd if c != "sudo"]) or SimpleNamespace(returncode=0))
+    system.package_installed = lambda name: False
+    system.refresh_update_indicator = lambda: None
+    system.version = lambda: "test"
+    system.ROOT = checkout
+    system.cmd_update(argparse.Namespace(check=False, terminal=False, system=flag))
+    return calls
+
+import tempfile, pathlib
+with tempfile.TemporaryDirectory() as tmp:
+    checkout = pathlib.Path(tmp)
+    (checkout / ".git").mkdir()
+    full, plain = update(True), update(False)
+pull = ["git", "-C", tmp, "pull", "--ff-only"]
+assert full.index(["pacman", "-Syu"]) < full.index(["yay", "-Sua"]) < full.index(pull), full
+assert pull in plain and ["pacman", "-Syu"] not in plain, plain
+PY
+
+# the terminal tools accept their generated themes
+state=$home/.local/state/skuld
+for f in lazygit/theme.yml delta/theme.gitconfig fzf/fzfrc tmux/theme.conf; do
+    [ -s "$state/$f" ] || { echo "missing tool theme: $f"; exit 1; }
+done
+git config --file "$state/delta/theme.gitconfig" delta.plus-style > /dev/null
+if [ -x /usr/bin/delta ]; then      # through the seeded git config, as a user sees it
+    git init -q "$home/diff-repo"
+    printf 'a\n' > "$home/diff-repo/x"
+    git -C "$home/diff-repo" add x
+    printf 'b\n' > "$home/diff-repo/x"
+    HOME="$home" GIT_CONFIG_GLOBAL="$root/config/git/config" PAGER=cat LESS=FRX \
+        script -qec "git -C '$home/diff-repo' diff" /dev/null < /dev/null > "$home/diff.out"
+    grep -q '48;2;' "$home/diff.out" || { echo "git diff does not use the theme's colours"; cat "$home/diff.out"; exit 1; }
+fi
+if command -v fzf > /dev/null; then
+    [ "$(echo a | env -u FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE="$state/fzf/fzfrc" fzf -f a)" = a ] \
+        || { echo "fzf rejected its theme"; exit 1; }
+fi
+if command -v tmux > /dev/null; then
+    TMUX='' tmux -S "$home/tmux.sock" -f /dev/null new-session -d 'sleep 20' \; source-file "$state/tmux/theme.conf" \
+        || { echo "tmux rejected its theme"; exit 1; }
+    tmux -S "$home/tmux.sock" show -g status-style | grep -q '#' || { echo "tmux ignored its theme"; exit 1; }
+    tmux -S "$home/tmux.sock" kill-server
+fi
+
+# the ai plugin: the menu lists only installed agents, and each opens in its own window
+ai_home=$home/ai-home
+mkdir -p "$ai_home/.local/bin" "$ai_home/Projects/demo" "$ai_home/tools"
+for tool in bash cat find sort cut mkdir dirname git env; do ln -s "$(command -v "$tool")" "$ai_home/tools/$tool"; done
+printf '#!/usr/bin/env bash\ncat > "$HOME/menu"\ncat "$HOME/answer"\n' > "$ai_home/.local/bin/fuzzel"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "$HOME/windows"\n' > "$ai_home/.local/bin/ghostty"
+printf '#!/usr/bin/env bash\nshift\nexec "$@"\n' > "$ai_home/.local/bin/setsid"
+printf '#!/usr/bin/env bash\n' | tee "$ai_home/.local/bin/muse" "$ai_home/.local/bin/codex" "$ai_home/.local/bin/notify-send" > /dev/null
+chmod +x "$ai_home/.local/bin/"*
+ai() { env -i HOME="$ai_home" PATH="$ai_home/tools" bash "$root/plugins/ai/bin/skuld-ai" "$@"; }
+echo demo > "$ai_home/answer"; ai pick
+[ "$(ai project)" = "$ai_home/Projects/demo" ] || { echo "skuld-ai did not record the project"; exit 1; }
+echo "Muse Code" > "$ai_home/answer"; ai menu
+grep -qx 'Codex' "$ai_home/menu" && ! grep -q 'Claude' "$ai_home/menu" \
+    || { echo "skuld-ai menu does not match the installed agents"; cat "$ai_home/menu"; exit 1; }
+grep -q -- "--working-directory=$ai_home/Projects/demo .* -C muse\$" "$ai_home/windows"
+git -C "$ai_home/Projects/demo" init -q
+git -C "$ai_home/Projects/demo" -c user.name=t -c user.email=t@example.com -c core.hooksPath=/dev/null \
+    commit -q --allow-empty -m init
+: > "$ai_home/windows"; ai all
+[ "$(grep -o -- '--class=[^ ]*' "$ai_home/windows" | sort -u | wc -l)" = 2 ] \
+    || { echo "skuld-ai all did not open one window per agent"; cat "$ai_home/windows"; exit 1; }
+
 bash "$root/iso/profile/airootfs/usr/local/bin/skuld-install" --list-packages | grep -qx 'skuld-desktop' \
     || { echo "skuld-install --list-packages missing skuld-desktop"; exit 1; }
 # the ISO installer: every disk mode and boot loader against a fake machine (no root, no

@@ -1,0 +1,14 @@
+# Your git config, seeded by Skuld and never overwritten. ~/.gitconfig, if you have one, wins.
+# Diffs go through git-delta in the theme's colours, or the usual pager without it. The full
+# path matters: another program called delta may come first in PATH.
+[include]
+	path = ~/.local/state/skuld/delta/theme.gitconfig
+[core]
+	pager = "if test -x /usr/bin/delta; then /usr/bin/delta; else less; fi"
+[interactive]
+	diffFilter = "if test -x /usr/bin/delta; then /usr/bin/delta --color-only; else cat; fi"
+[delta]
+	navigate = true
+	line-numbers = true
+[merge]
+	conflictStyle = zdiff3

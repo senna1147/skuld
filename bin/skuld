@@ -65,7 +65,8 @@ def main():
 
     sub.add_parser("doctor", help="check dependencies and fragments").set_defaults(fn=cmd_doctor)
 
-    u = sub.add_parser("update", help="update the project checkout, migrate, apply")
+    u = sub.add_parser("update", help="update Skuld, migrate, apply")
+    u.add_argument("--system", action="store_true", help="also upgrade every pacman and AUR package")
     u.add_argument("--check", action="store_true", help="print waybar JSON if a Skuld update is available")
     u.add_argument("--terminal", action="store_true", help="run `skuld update` in a new terminal window")
     u.set_defaults(fn=cmd_update)
@@ -93,7 +94,7 @@ def main():
     x.add_argument("apps", nargs="*", help="app ids from `skuld artcraft list`, or `all`")
     x.add_argument("--reinstall", action="store_true", help="download and install even if present")
     x.set_defaults(fn=cmd_artcraft)
-    x = sub.add_parser("agents", help="set up Claude Code skills and MCP servers")
+    x = sub.add_parser("agents", help="set up skills and MCP servers for Claude Code, Codex and Muse")
     x.add_argument("--force", action="store_true", help="replace skills and servers that differ")
     x.set_defaults(fn=cmd_agents)
     sub.add_parser("menu", help="the Skuld menu: appearance, capture, install, system").set_defaults(fn=cmd_menu)

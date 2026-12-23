@@ -159,11 +159,21 @@ A few things are offered in the Skuld menu and stay out of the base:
   description`). `skuld artcraft add <id...|all>` installs the Arch package from each app's
   latest GitHub release after checking its SHA-256 digest; `SKULD_ARTCRAFT` does the same
   for `install.sh`.
-- **Claude Code integration.** `skuld agents` copies `agents/claude/skills/*/SKILL.md` to
-  `~/.claude/skills/` (`skuld` always, `artcraft` only when an app is installed) and adds one
-  stdio MCP server per installed app (`<id>-cli mcp`) to `mcpServers` in `~/.claude.json`
-  (`$CLAUDE_CONFIG_DIR` is honoured). A skill or server that already exists belongs to the
-  user and is kept; `--force` replaces it. Skuld does not install Claude Code.
+- **Coding agents.** `skuld agents` copies `agents/claude/skills/*/SKILL.md` (`skuld` always,
+  `artcraft` only when an app is installed) and adds one stdio MCP server per installed app
+  (`<id>-cli mcp`). A skill or server that already exists belongs to the user and is kept;
+  `--force` replaces it. Skuld installs none of these agents by itself.
+
+  | Agent | Skills | MCP servers |
+  |---|---|---|
+  | Claude Code (always) | `~/.claude/skills/` | `~/.claude.json`; `$CLAUDE_CONFIG_DIR` is honoured |
+  | Codex (when installed) | `~/.agents/skills/` | `~/.codex/config.toml`, through `codex mcp add` |
+  | Muse (when installed) | reads Claude Code's | `~/.config/muse/settings.json` |
+
+  AniCraft, FigCraft, TextureCraft and WordCraft do not start their server without a folder
+  to work in; they get `~/Documents/ArtCraft/Agents/<App>`.
+- **The `ai` plugin.** Off by default; `SUPER+A` opens the installed agents, the editor or
+  lazygit on a project. See [plugins.md](plugins.md).
 
 ## CLI contract (what other parts may rely on)
 
@@ -175,6 +185,7 @@ skuld theme list|current|set <name>|next|menu
 skuld wallpaper list|next|prev|random|menu [--all] [--fuzzel]|set <file>
 skuld plugin list|add <name|id|url>|remove <name>|new <name>|update [name]
 skuld update                     refresh keyrings, pacman -Syu (package) or git pull (checkout), migrate, apply
+skuld update --system            the same, plus every pacman and AUR package, on a checkout too
 skuld welcome                    the key binds and commands worth knowing
 skuld migrate [--pending]        run migrations not yet marked in ~/.local/state/skuld/migrations/
 skuld migrate --seed             mark every migration done (fresh install)
@@ -187,7 +198,7 @@ skuld power [action]             power menu: lock, suspend, logout, reboot, shut
 skuld keybinds                   searchable live Hyprland shortcuts (SUPER+/)
 skuld keyboard [show|set|menu]   console keymap + desktop layout (US by default)
 skuld osd volume|brightness [delta]   volume/brightness control with swaync OSD
-skuld agents [--force]           Claude Code skills and MCP servers for skuld and ArtCraft
+skuld agents [--force]           skills and MCP servers for Claude Code, Codex and Muse
 skuld version
 ```
 

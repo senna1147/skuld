@@ -22,6 +22,9 @@
 
 Creative    | artcraft-launcher | ArtCraft Launcher  | artcraft:artcraft-launcher           | | Install, update and start the ArtCraft creative apps
 Creative    | blender           | Blender            | repo:blender                         | | 3D modelling, animation and rendering
+Development | claude-code       | Claude Code        | aur:claude-code                      | | Anthropic's coding agent for the terminal
+Development | codex             | Codex              | repo:openai-codex                    | | OpenAI's coding agent for the terminal
+Development | chatgpt           | ChatGPT            | aur:chatgpt-desktop                  | | ChatGPT desktop app
 Development | opencode          | OpenCode           | repo:opencode aur:opencode-bin       | | Open-source AI coding agent for the terminal
 Development | vscode            | Visual Studio Code | aur:visual-studio-code-bin repo:code | | Code editor with extensions and debugging
 Development | antigravity       | Antigravity        | aur:antigravity aur:antigravity-ide  | | Google's agent-first IDE

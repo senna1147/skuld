@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+# Open coding agents, the editor or git on a project. Run without arguments for the menu.
+set -euo pipefail
+
+# Hyprland does not start with the shell's PATH.
+export PATH="$HOME/.local/bin:$HOME/.bun/bin:$HOME/.npm-global/bin:$PATH"
+
+STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+CURRENT="$STATE_HOME/skuld-ai/project"
+AGENTS=(claude codex muse opencode)
+declare -A LABEL=([claude]="Claude Code" [codex]="Codex" [muse]="Muse Code" [opencode]="OpenCode")
+WORKTREE_AGENTS=" claude codex muse "      # the ones with a --worktree option
+windows=0
+
+usage() {
+    cat <<'USAGE'
+usage: skuld-ai [menu|pick|claude|codex|muse|opencode|editor|git|all|project] [--worktree]
+
+  menu      choose what to open (default); lists the agents that are installed
+  pick      choose the current project
+  claude, codex, muse, opencode   open the agent on the current project
+  editor    open your editor ($SKULD_AI_EDITOR, else $VISUAL or $EDITOR of your fish config)
+  git       open lazygit
+  all       every installed agent side by side, each in its own git worktree
+  project   print the current project
+  --worktree   give the agent its own git worktree (not for opencode)
+
+Projects are the folders inside $SKULD_AI_PROJECTS. Without it: the projects folder of
+xdg-user-dirs, or the first of ~/Projects, ~/projects, ~/Code, ~/code, ~/src, ~/dev, ~/www.
+USAGE
+}
+
+notify() { notify-send -a skuld -t 4000 "$1" "${2:-}" 2>/dev/null || printf '%s %s\n' "$1" "${2:-}" >&2; }
+
+choose() {
+    local theme="$STATE_HOME/skuld/fuzzel/fuzzel.ini" args=()
+    [[ -f $theme ]] && args+=(--config "$theme")
+    fuzzel "${args[@]}" --dmenu --prompt "$1  "
+}
+
+projects_folder() {
+    local dir
+    if [[ -n ${SKULD_AI_PROJECTS:-} ]]; then
+        printf '%s\n' "$SKULD_AI_PROJECTS"
+        return
+    fi
+    # xdg-user-dir answers $HOME for a folder that is not configured
+    dir="$(xdg-user-dir PROJECTS 2>/dev/null || true)"
+    if [[ -n $dir && $dir != "$HOME" && -d $dir ]]; then
+        printf '%s\n' "$dir"
+        return
+    fi
+    for dir in Projects projects Code code src dev www; do
+        if [[ -d $HOME/$dir ]]; then
+            printf '%s\n' "$HOME/$dir"
+            return
+        fi
+    done
+    return 1
+}
+
+current() {
+    local dir=""
+    [[ -r $CURRENT ]] && dir="$(<"$CURRENT")"
+    [[ -n $dir && -d $dir ]] && printf '%s\n' "$dir"
+}
+
+pick() {
+    local folder name
+    if ! folder="$(projects_folder)" || [[ ! -d $folder ]]; then
+        notify "No projects folder" "Create ~/Projects, or set SKULD_AI_PROJECTS"
+        return 1
+    fi
+    # most recently changed first
+    name="$(find "$folder" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %f\n' \
+        | sort -rn | cut -d' ' -f2- | choose "project")" || return 1
+    [[ -n $name ]] || return 1
+    if [[ ! -d $folder/$name ]]; then
+        notify "No such project" "$folder/$name"
+        return 1
+    fi
+    mkdir -p "$(dirname "$CURRENT")"
+    printf '%s\n' "$folder/$name" >"$CURRENT"
+}
+
+project() { current || { pick && current; }; }
+
+installed() {
+    local name
+    for name in "${AGENTS[@]}"; do
+        if command -v "$name" >/dev/null; then printf '%s\n' "$name"; fi
+    done
+}
+
+has_worktree() { [[ $WORKTREE_AGENTS == *" $1 "* ]]; }
+
+# Runs a command in a new terminal and leaves a shell in the project when it ends.
+terminal() {
+    local dir="$1" title="$2" command="$3"
+    # Skuld runs Ghostty as a single instance, which ignores -e in later windows:
+    # a class of its own gives each window a separate process.
+    setsid -f ghostty --class="dev.skuld.ai.p$$.w$((++windows))" --working-directory="$dir" --title="$title" -e fish -C "$command" >/dev/null 2>&1
+}
+
+agent() {
+    local name="$1" worktree="${2:-}" dir command
+    if ! command -v "$name" >/dev/null; then
+        notify "${LABEL[$name]} is not installed" "Look for it in the Skuld menu, Install apps"
+        return 1
+    fi
+    dir="$(project)" || return 0
+    command="$name"
+    if [[ $worktree == --worktree ]]; then
+        if ! has_worktree "$name"; then
+            notify "${LABEL[$name]} has no worktree option"
+            return 1
+        fi
+        if ! git -C "$dir" rev-parse --verify -q HEAD >/dev/null 2>&1; then
+            notify "No worktree for ${dir##*/}" "It needs a git repository with one commit"
+            return 1
+        fi
+        command="$name --worktree"
+    fi
+    terminal "$dir" "$name · ${dir##*/}" "$command"
+}
+
+all() {
+    local name found=0
+    project >/dev/null || return 0
+    for name in $(installed); do
+        has_worktree "$name" || continue
+        found=1
+        agent "$name" --worktree || return 1
+    done
+    ((found)) || notify "No coding agent is installed" "Look in the Skuld menu, Install apps"
+}
+
+editor() {
+    local dir editor
+    dir="$(project)" || return 0
+    # The editor is usually set in the fish config, which Hyprland does not read.
+    editor="${SKULD_AI_EDITOR:-$(fish -c 'set -q VISUAL; and echo $VISUAL; or echo $EDITOR' 2>/dev/null || true)}"
+    if [[ -z $editor ]]; then
+        notify "No editor is set" "Set EDITOR in ~/.config/fish/config.fish"
+        return 1
+    fi
+    local words
+    read -ra words <<<"$editor"
+    case "${words[0]##*/}" in
+        code|code-oss|codium|vscodium|cursor|antigravity|zed|zeditor|subl|kate|gnome-text-editor)
+            (cd "$dir" && setsid -f "${words[0]}" . >/dev/null 2>&1) ;;
+        *)  terminal "$dir" "${words[0]##*/} · ${dir##*/}" "$editor ." ;;
+    esac
+}
+
+review() {
+    local dir
+    dir="$(project)" || return 0
+    if ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
+        notify "${dir##*/} is not a git repository"
+        return 1
+    fi
+    terminal "$dir" "git · ${dir##*/}" lazygit
+}
+
+menu() {
+    local dir name choice agents entries=()
+    dir="$(current || true)"
+    mapfile -t agents < <(installed)
+    for name in "${agents[@]}"; do entries+=("${LABEL[$name]}"); done
+    for name in "${agents[@]}"; do
+        if has_worktree "$name"; then entries+=("${LABEL[$name]}, own worktree"); fi
+    done
+    if ((${#agents[@]} > 1)); then entries+=("Every agent, own worktrees"); fi
+    entries+=("Editor" "Review changes (lazygit)" "Change project")
+    choice="$(printf '%s\n' "${entries[@]}" | choose "${dir##*/}")" || return 0
+    case "$choice" in
+        "Every agent, own worktrees") all ;;
+        "Editor")                     editor ;;
+        "Review changes (lazygit)")   review ;;
+        "Change project")             if pick; then menu; fi ;;
+        *)
+            for name in "${agents[@]}"; do
+                case "$choice" in
+                    "${LABEL[$name]}")               agent "$name" ;;
+                    "${LABEL[$name]}, own worktree") agent "$name" --worktree ;;
+                esac
+            done ;;
+    esac
+}
+
+case "${1:-menu}" in
+    menu)                       menu ;;
+    pick)                       pick || true ;;
+    claude|codex|muse|opencode) agent "$1" "${2:-}" ;;
+    all)                        all ;;
+    editor)                     editor ;;
+    git)                        review ;;
+    project)                    current ;;
+    -h|--help|help)             usage ;;
+    *)                          usage >&2; exit 2 ;;
+esac

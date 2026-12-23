@@ -13,7 +13,12 @@ def start_swaync():
         return
     if procs("swaync"):
         quiet(["swaync-client", "-rs"])
-    else:
+        return
+    # The package's user unit may start with the graphical session too: going through it
+    # keeps the two from racing for the notification bus name.
+    quiet(["systemctl", "--user", "start", "swaync.service"])
+    active = quiet(["systemctl", "--user", "is-active", "--quiet", "swaync.service"])
+    if not (active and active.returncode == 0):
         spawn(["swaync"])
 
 

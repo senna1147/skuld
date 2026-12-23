@@ -78,20 +78,20 @@ FASTFETCH_ASCII_OUT = STATE / "fastfetch" / "logo.txt"
 WALLPAPER = STATE / "wallpaper.png"
 WALLPAPERS = STATE / "wallpapers.json"
 USER_WALLPAPERS = USER / "wallpapers"
-def pictures_dir():
-    """The Pictures folder of xdg-user-dirs (it may be called Imagens, Bilder...), else ~/Pictures."""
+def user_dir(key, default):
+    """A folder of xdg-user-dirs (PICTURES may be called Imagens, Bilder...), else ~/<default>."""
     try:
         for line in (xdg("XDG_CONFIG_HOME", ".config") / "user-dirs.dirs").read_text().splitlines():
-            if line.startswith("XDG_PICTURES_DIR="):
+            if line.startswith(f"XDG_{key}_DIR="):
                 value = line.split("=", 1)[1].strip().strip('"').replace("$HOME", str(HOME))
                 if value and value.rstrip("/") != str(HOME):
                     return Path(value)
     except OSError:
         pass
-    return HOME / "Pictures"
+    return HOME / default
 
 
-PICTURES_WALLPAPERS = pictures_dir() / "wallpapers"
+PICTURES_WALLPAPERS = user_dir("PICTURES", "Pictures") / "wallpapers"
 WALLPAPER_FOLDERS = USER / "wallpaper-folders"   # more folders, one per line: skuld wallpaper folder
 
 
@@ -186,6 +186,13 @@ def deep_merge(base, over):
     for key, value in over.items():
         out[key] = deep_merge(out[key], value) if isinstance(value, dict) and isinstance(out.get(key), dict) else value
     return out
+
+
+def mix_hex(a, b, ratio):
+    """Blend two #RRGGBB colours (ratio 0.0 = a, 1.0 = b)."""
+    pa = tuple(int(a[i:i + 2], 16) for i in (1, 3, 5))
+    pb = tuple(int(b[i:i + 2], 16) for i in (1, 3, 5))
+    return "#" + "".join(f"{round(ca + (cb - ca) * ratio):02x}" for ca, cb in zip(pa, pb))
 
 
 def procs(name):

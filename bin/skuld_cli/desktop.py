@@ -455,7 +455,7 @@ def _menu_system():
     from skuld_cli.apply import cmd_bar
     return _run_submenu("system  ", "Updates, diagnostics & bars...", [
         ("Update  ·  snapshot & system upgrade", "system-software-update",
-         lambda: in_terminal("update")),
+         lambda: in_terminal("update", "--system")),
         ("Doctor  ·  check desktop health", "utilities-terminal",
          lambda: in_terminal("doctor")),
         ("Restart bars", "view-refresh",

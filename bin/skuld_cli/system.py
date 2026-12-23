@@ -217,28 +217,45 @@ def refresh_update_indicator():
                 pass
 
 
+def upgrade_packages():
+    refresh_keyrings()
+    cmd = ["pacman", "-Syu"]
+    if subprocess.run(cmd if os.geteuid() == 0 else ["sudo", *cmd]).returncode != 0:
+        raise Problem("pacman -Syu failed; nothing else was changed. If it mentions an "
+                      "unknown key: sudo pacman-key --init && sudo pacman-key --populate "
+                      "archlinux skuld")
+
+
+def upgrade_aur():
+    helper = next((h for h in ("yay", "paru") if shutil.which(h)), None)
+    if helper and os.geteuid() != 0 and subprocess.run([helper, "-Sua"]).returncode != 0:
+        warn(f"{helper} could not update every AUR package; continuing")
+
+
 def cmd_update(args):
     """Update the project layer, then let the NEW code migrate and apply.
     A checkout is pulled; a packaged install upgrades the whole system with pacman
-    (on Skuld a snapshot is taken first, see skuld-snapshot)."""
+    (on Skuld a snapshot is taken first, see skuld-snapshot). --system upgrades the
+    packages on a checkout too, and the AUR packages on both."""
+    system = getattr(args, "system", False)
     if getattr(args, "check", False):
         print(json.dumps(update_waybar_payload(check_skuld_update())))
         return 0
     if getattr(args, "terminal", False):
-        in_terminal("update")
+        in_terminal("update", *(["--system"] if system else []))
         return 0
     before = version()
+    pacman = shutil.which("pacman")
+    if system and not pacman:
+        raise Problem("--system needs pacman")
+    if pacman and (system or (PACKAGED and not (ROOT / ".git").exists())):
+        upgrade_packages()
+    if system:
+        upgrade_aur()
     if (ROOT / ".git").exists():
         if subprocess.run(["git", "-C", str(ROOT), "pull", "--ff-only"]).returncode != 0:
             raise Problem("git pull failed (local changes in the project checkout?)")
-    elif PACKAGED and shutil.which("pacman"):
-        refresh_keyrings()
-        cmd = ["pacman", "-Syu"]
-        if subprocess.run(cmd if os.geteuid() == 0 else ["sudo", *cmd]).returncode != 0:
-            raise Problem("pacman -Syu failed; nothing else was changed. If it mentions an "
-                          "unknown key: sudo pacman-key --init && sudo pacman-key --populate "
-                          "archlinux skuld")
-    else:
+    elif not (PACKAGED and pacman):
         raise Problem(f"{ROOT} is neither a git checkout nor a packaged install; nothing to update")
     me = str(ROOT / "bin" / "skuld")
     for step in (["migrate"], ["apply"], ["hook", "post-update"]):
@@ -246,6 +263,8 @@ def cmd_update(args):
             raise Problem(f"`skuld {' '.join(step)}` failed after the update")
     refresh_update_indicator()
     info(f"{before} -> {version()}")
+    if system and not Path("/usr/lib/modules", os.uname().release).is_dir():
+        info("the kernel was updated: restart the computer when you can")
 
 
 def cmd_dotfiles(args):
@@ -273,18 +292,26 @@ def claude_paths():
     return HOME / ".claude", HOME / ".claude.json"
 
 
-def agents_setup(force=False):
-    """Give Claude Code the skuld skill and, for every installed ArtCraft app, the artcraft
-    skill and the app's MCP server. Existing skills and servers are the user's: kept."""
-    config_dir, config_file = claude_paths()
-    apps = [app for app, _, _ in artcraft_catalog()
-            if shutil.which(f"{app}-cli")] if ARTCRAFT.is_file() else []
+# These apps refuse to start their MCP server without a folder to work in.
+MCP_FOLDERS = {"anicraft": "AniCraft", "figcraft": "FigCraft",
+               "texturecraft": "TextureCraft", "wordcraft": "WordCraft"}
 
+
+def mcp_args(app):
+    """Arguments of `<app>-cli` for its MCP server; creates the folder the app may use."""
+    if app not in MCP_FOLDERS:
+        return ["mcp"]
+    folder = user_dir("DOCUMENTS", "Documents") / "ArtCraft" / "Agents" / MCP_FOLDERS[app]
+    folder.mkdir(parents=True, exist_ok=True)
+    return ["mcp", "--automation-read-root", str(folder), "--automation-write-root", str(folder)]
+
+
+def install_skills(folder, apps, force):
     for src in sorted(AGENT_SKILLS.glob("*/SKILL.md")) if AGENT_SKILLS.is_dir() else []:
         name = src.parent.name
         if name == "artcraft" and not apps:
             continue
-        dest = config_dir / "skills" / name / "SKILL.md"
+        dest = folder / name / "SKILL.md"
         text = src.read_text()
         if dest.is_file() and dest.read_text() == text:
             continue
@@ -295,28 +322,85 @@ def agents_setup(force=False):
         dest.write_text(text)
         info(f"skill '{name}': written to {dest}")
 
-    if not apps:
-        return
+
+def outdated_server(app, entry, force):
+    """Whether to write the server: it is new, replaced on request, or the entry an older
+    Skuld wrote without the folder the app needs, which never started."""
+    if entry is None or force:
+        return True
+    return app in MCP_FOLDERS and entry.get("command") == f"{app}-cli" and entry.get("args") == ["mcp"]
+
+
+def register_json(config_file, apps, force, new=None):
+    """Add the MCP servers to a JSON config that keeps them under `mcpServers`."""
     try:
-        config = json.loads(config_file.read_text()) if config_file.is_file() else {}
-        if not isinstance(config, dict):
+        config = json.loads(config_file.read_text()) if config_file.is_file() else dict(new or {})
+        if not isinstance(config, dict) or not isinstance(config.setdefault("mcpServers", {}), dict):
             raise ValueError("not a JSON object")
     except (OSError, ValueError) as e:
         warn(f"{config_file} is not readable JSON ({e}): MCP servers not registered")
         return
-    servers = config.setdefault("mcpServers", {})
-    added = []
+    servers, added = config["mcpServers"], []
     for app in apps:
-        entry = {"type": "stdio", "command": f"{app}-cli", "args": ["mcp"]}
-        if app not in servers or (force and servers[app] != entry):
+        entry = {"type": "stdio", "command": f"{app}-cli", "args": mcp_args(app)}
+        if servers.get(app) != entry and outdated_server(app, servers.get(app), force):
             servers[app] = entry
             added.append(app)
     if added:
         tmp = config_file.with_name(config_file.name + ".skuld-tmp")
         config_file.parent.mkdir(parents=True, exist_ok=True)
-        tmp.write_text(json.dumps(config, indent=2) + "\n")
+        tmp.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n")
+        if config_file.is_file():
+            shutil.copymode(config_file, tmp)
         tmp.replace(config_file)
         info(f"MCP servers registered in {config_file}: {', '.join(added)}")
+
+
+def register_codex(apps, force):
+    """Codex keeps its servers in TOML, so its own command writes them."""
+    config_file = Path(os.environ.get("CODEX_HOME") or HOME / ".codex") / "config.toml"
+    try:
+        servers = tomllib.loads(config_file.read_text()).get("mcp_servers", {}) if config_file.is_file() else {}
+    except (OSError, ValueError) as e:
+        warn(f"{config_file} is not readable TOML ({e}): MCP servers not registered")
+        return
+    added = []
+    for app in apps:
+        command, args, old = f"{app}-cli", mcp_args(app), servers.get(app)
+        if old and (old.get("command"), old.get("args")) == (command, args):
+            continue
+        if outdated_server(app, old, force):
+            r = quiet(["codex", "mcp", "add", app, "--", command, *args])
+            if r and r.returncode == 0:
+                added.append(app)
+            else:
+                warn(f"codex could not register the MCP server '{app}'")
+    if added:
+        info(f"MCP servers registered in {config_file}: {', '.join(added)}")
+
+
+def agents_setup(force=False):
+    """Give each coding agent the skuld skill and, for every installed ArtCraft app, the
+    artcraft skill and the app's MCP server. Existing skills and servers are the user's: kept.
+
+    Claude Code is always prepared; Codex and Muse only when they are installed. Muse reads
+    Claude Code's skills too, so only Codex needs a copy in ~/.agents/skills."""
+    config_dir, config_file = claude_paths()
+    apps = [app for app, _, _ in artcraft_catalog()
+            if shutil.which(f"{app}-cli")] if ARTCRAFT.is_file() else []
+    codex, muse = shutil.which("codex"), shutil.which("muse")
+
+    install_skills(config_dir / "skills", apps, force)
+    if codex:
+        install_skills(HOME / ".agents" / "skills", apps, force)
+    if not apps:
+        return
+    register_json(config_file, apps, force)
+    if codex:
+        register_codex(apps, force)
+    if muse:
+        register_json(xdg("XDG_CONFIG_HOME", ".config") / "muse" / "settings.json", apps, force,
+                      new={"schema_version": 1})
 
 
 def cmd_agents(args):

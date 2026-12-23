@@ -1,6 +1,7 @@
 import fcntl
 import random
 from skuld_cli.core import *
+from skuld_cli.tooltheme import reload_tmux, tool_files
 
 COLOR_KEYS = ("bg", "bg_alt", "view", "border", "text", "text_dim", "text_faint", "text_bright",
               "accent", "on_accent", "warn", "error", "ok", "track")
@@ -177,13 +178,6 @@ def current_theme(palette=True):
 
 def rgb(color):
     return ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))
-
-
-def mix_hex(a, b, ratio):
-    """Blend two #RRGGBB colours (ratio 0.0 = a, 1.0 = b)."""
-    pa = tuple(int(a[i:i + 2], 16) for i in (1, 3, 5))
-    pb = tuple(int(b[i:i + 2], 16) for i in (1, 3, 5))
-    return "#" + "".join(f"{round(ca + (cb - ca) * ratio):02x}" for ca, cb in zip(pa, pb))
 
 
 def hypr_rgba(color, alpha="ff"):
@@ -528,6 +522,7 @@ def theme_files(t):
     files[STARSHIP_OUT] = starship_conf(t)
     files[BTOP_OUT] = btop_theme(t)
     files[LUCIOLE_OUT] = luciole_colors(t)
+    files.update(tool_files(t))
     files[FASTFETCH_SVG_OUT] = fastfetch_logo_svg(t)
     files[FASTFETCH_ASCII_OUT] = fastfetch_logo_ascii(t)
 
@@ -1125,6 +1120,7 @@ def theme_live(t):
         show_wallpaper(wall)
     link_btop_theme()
     link_luciole_theme()
+    reload_tmux()
     dark = t.scheme != "light"
     gtk = t.meta.get("gtk") or {}
     if shutil.which("gsettings"):
