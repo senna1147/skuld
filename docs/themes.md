@@ -192,7 +192,7 @@ only `desktop`.
 | waybar, swaync | `@define-color` names built from the `[colors]` keys: `@text`, `@bg`, `@border`, ... |
 | Hyprland (`hypr.lua`) | `skuld.rgba("frame")`, `skuld.rgba("shadow")`, `skuld.rgb("desktop")`, ... |
 | scripts | read `~/.local/state/skuld/theme.json` |
-| Ghostty | `~/.config/ghostty/config` includes the generated `ghostty/theme`, built from `[terminal]` and `[ghostty]`; reloaded with SIGUSR2 |
+| Ghostty | `~/.config/ghostty/config` includes the generated `ghostty/config`: the defaults, then `[terminal]` and `[ghostty]`. Your own settings go in `~/.config/ghostty/personal.conf`, read last, so they win; reloaded with SIGUSR2 |
 | fuzzel | generated config (base plus colours); run it with `fuzzel --config ~/.local/state/skuld/fuzzel/fuzzel.ini` |
 | GTK | `gsettings` for light/dark, theme and icons, plus the libadwaita colour names imported by `~/.config/gtk-{3,4}.0/gtk.css`; open GTK apps pick up new colours only when reopened |
 | Qt/KDE (Dolphin) | a `Skuld-<theme>` colour scheme in `~/.local/share/color-schemes`, applied with `plasma-apply-colorscheme` |

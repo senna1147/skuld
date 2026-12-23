@@ -542,7 +542,8 @@ def theme_files(t):
     lines += [f"{k} = {str(v).lower() if isinstance(v, bool) else v}"
               for k, v in (t.meta.get("ghostty") or {}).items()]
     files[STATE / "ghostty" / "theme"] = "\n".join(lines) + "\n"
-    # the whole terminal config: project default + theme. ~/.config/ghostty/config includes this.
+    # the whole terminal config: project default + theme. ~/.config/ghostty/config includes this,
+    # then personal.conf, which is read last and wins.
     default = base_file("ghostty", "skuld.conf")
     files[STATE / "ghostty" / "config"] = ((default.read_text() if default else "")
                                            + "\n".join(lines) + "\n")

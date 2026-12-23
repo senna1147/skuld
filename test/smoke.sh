@@ -203,6 +203,17 @@ grep -q "'in_session', which is not defined" "$home/doctor.out"
 grep -q 'ZeroDivisionError' "$home/.local/state/skuld/session.log"
 if skuld doctor > /dev/null 2>&1; then echo "doctor ignored a failed login step"; exit 1; fi
 rm -f "$home/.local/state/skuld/session.log"
+# personal.conf is the last Ghostty include, and an older config has its settings moved there
+tail -n1 "$root/config/ghostty/config" | grep -qx 'config-file = ?personal.conf'
+gt=$home/.config/ghostty
+mkdir -p "$gt"
+printf '%s\n' 'config-file = ?~/.local/state/skuld/ghostty/config' 'font-size = 20' > "$gt/config"
+for _ in 1 2; do
+    HOME="$home" XDG_CONFIG_HOME="$home/.config" bash -euo pipefail "$root/migrations/1797405821.sh" > /dev/null
+    [ "$(cat "$gt/personal.conf")" = 'font-size = 20' ]
+    [ "$(tail -n1 "$gt/config")" = 'config-file = ?personal.conf' ]
+    ! grep -q '^font-size' "$gt/config"
+done
 skuld migrate --seed
 [ -z "$(skuld migrate --pending)" ]
 # update indicator: git checkout behind/synced/ahead and pacman version comparison (all offline)

@@ -1,3 +1,4 @@
-# Your Ghostty config. Skuld defaults + the active theme are generated into the file below;
-# anything you set after this line wins.
+# Ghostty reads the files below after this one, in order, and the last value wins.
+# Your own settings go in personal.conf, next to this file: they win over Skuld and the theme.
 config-file = ?~/.local/state/skuld/ghostty/config
+config-file = ?personal.conf
