@@ -27,8 +27,8 @@ desktop, **plugins** add one thing each, and one command, `skuld`, manages both.
 
 ## Install
 
-**On a blank machine**, [download the ISO](https://github.com/senna1147/skuld/releases/download/v0.4.0/skuld-2026.12.16-x86_64.iso) (1.4 GB,
-[checksum](https://github.com/senna1147/skuld/releases/download/v0.4.0/skuld-2026.12.16-x86_64.iso.sha256)),
+**On a blank machine**, [download the ISO](https://github.com/senna1147/skuld/releases/download/v0.5.0/skuld-2026.12.23-x86_64.iso) (1.4 GB,
+[checksum](https://github.com/senna1147/skuld/releases/download/v0.5.0/skuld-2026.12.23-x86_64.iso.sha256)),
 write it to a USB stick and boot it ([guide](https://senna1147.github.io/skuld/docs/install.html)). The installer
 asks a handful of questions and leaves you with the desktop ready at first login:
 
