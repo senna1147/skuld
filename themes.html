@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Themes · Skuld</title>
+<meta name="description" content="The 19 built-in Skuld themes in three shapes, plus a palette taken from your wallpaper, all from one TOML file each.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f4f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2328" media="(prefers-color-scheme: dark)">
+<script>
+/* Light or dark mode, set before the first paint: the saved choice, or the system's. */
+(function (d, mode) {
+  if (!window.CSS || !CSS.supports("color", "light-dark(#000, #fff)")) return;
+  try { mode = localStorage.getItem("skuld-mode"); } catch (e) { /* storage blocked */ }
+  if (mode !== "light" && mode !== "dark") mode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  d.documentElement.dataset.mode = d.querySelector('meta[name="color-scheme"]').content = mode;
+  d.querySelectorAll('meta[name="theme-color"]').forEach(function (m, i) { m.media = (mode === "dark") === (i === 1) ? "all" : "not all"; });
+})(document);
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/css/skuld.css?v=0.5.0-1">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Themes · Skuld">
+<meta property="og:description" content="The 19 built-in Skuld themes in three shapes, plus a palette taken from your wallpaper, all from one TOML file each.">
+<meta property="og:image" content="https://senna1147.github.io/skuld/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="container head-inner">
+    <a class="brand" href="index.html" aria-label="Skuld, home"><svg viewBox="122 74 1186 364" aria-hidden="true"><path fill="currentColor" d="M388 80H202C146 80 122 104 122 160V210C122 264 146 286 202 286H206L242 226H202C186 226 180 220 180 204V160C180 144 186 138 202 138H352Z"/><path fill="currentColor" transform="rotate(180 256 256)" d="M388 80H202C146 80 122 104 122 160V210C122 264 146 286 202 286H206L242 226H202C186 226 180 220 180 204V160C180 144 186 138 202 138H352Z"/><path fill="var(--slash)" d="M266 216h28l-48 80h-28z"/><path fill="currentColor" d="M424 80H484.9V292.2H487.3L520.1 247.4L575.7 183.7H644.7L559.1 279.8L653.8 432H581.4L517.7 320.7L484.9 356.4V432H424ZM833.7 390.6H831.4Q828 400.1 822.6 408.5Q817.1 416.8 808.8 423.4Q800.4 430.1 788.8 433.9Q777.1 437.7 761.9 437.7Q723.4 437.7 702.9 412.5Q682.5 387.3 682.5 340.7V183.7H743.4V334.5Q743.4 360.2 753.4 373.7Q763.3 387.3 785.2 387.3Q794.3 387.3 803.1 384.9Q811.9 382.5 818.5 377.5Q825.2 372.5 829.5 365.2Q833.7 357.8 833.7 347.8V183.7H894.6V432H833.7ZM1019.9 432Q988.5 432 973.8 416.3Q959 400.6 959 372.1V80H1019.9V383.5H1052.7V432ZM1247 390.6H1244.6Q1238 412 1219.4 424.9Q1200.9 437.7 1176.1 437.7Q1129 437.7 1104.1 403.9Q1079.1 370.2 1079.1 307.4Q1079.1 245.1 1104.1 211.5Q1129 178 1176.1 178Q1200.9 178 1219.4 190.6Q1238 203.2 1244.6 224.6H1247V80H1307.9V432H1247ZM1195.6 387.3Q1217.5 387.3 1232.2 376.8Q1247 366.4 1247 346.9V267.9Q1247 249.8 1232.2 238.9Q1217.5 227.9 1195.6 227.9Q1171.8 227.9 1157.3 243.9Q1142.8 259.8 1142.8 286.4V329.3Q1142.8 355.9 1157.3 371.6Q1171.8 387.3 1195.6 387.3Z"/></svg></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div class="menu" id="menu">
+      <nav class="nav" aria-label="Main">
+        <a href="docs/index.html">Docs</a>
+        <a href="themes.html" aria-current="page">Themes</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="https://github.com/senna1147/skuld">GitHub</a>
+      </nav>
+      <div class="nav-tools"><button class="theme-toggle" type="button" data-mode-toggle aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.8 8.8 0 1 1 9.4 3.5a7.2 7.2 0 0 0 11.1 11.1z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5M4.6 4.6l2.5 2.5M16.9 16.9l2.5 2.5M19.4 4.6l-2.5 2.5M7.1 16.9l-2.5 2.5"/></svg></button></div>
+    </div>
+    <a class="btn btn-sm" href="docs/install.html">Install</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="container page-hero-inner">
+      <h1>Themes</h1>
+      <p class="lead">
+        19 palettes and 3 shapes. Any palette works in any shape, and <kbd>SUPER</kbd>+<kbd>T</kbd> opens the picker.
+      </p>
+      
+    </div>
+    <canvas data-blueprint="orbits" aria-hidden="true"></canvas>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="visually-hidden">All 19 themes</h2>
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="Filter themes by scheme or shape">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="dark" aria-pressed="false">Dark</button>
+          <button type="button" data-filter="light" aria-pressed="false">Light</button>
+          <button type="button" data-filter="minimal" aria-pressed="false">Minimal</button>
+          <button type="button" data-filter="modern" aria-pressed="false">Modern</button>
+          <button type="button" data-filter="retro" aria-pressed="false">Retro</button>
+        </div>
+        <span data-count>19 themes</span>
+      </div>
+
+      <div class="tgrid" data-theme-grid>
+<!-- cards:start -->
+        <article class="tcard" id="theme-ardosia" data-theme-card="ardosia" data-scheme="dark" data-shape="modern" style="--p-bg:#1b2328;--p-bg2:#2a363c;--p-view:#161c20;--p-text:#d3dbde;--p-dim:#9fabb0;--p-accent:#b4c3c9;--p-on-accent:#141a1d;--p-line:#43525a">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/ardosia.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>modern</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set ardosia</span><span class="dim">applied · dark · modern</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="ardosia" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>ardosia</h3>
+            <div class="tcard-foot">
+              <span>modern, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set ardosia" aria-label="Copy the command for ardosia">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-catppuccin" data-theme-card="catppuccin" data-scheme="dark" data-shape="modern" style="--p-bg:#1e1e2e;--p-bg2:#313244;--p-view:#181825;--p-text:#cdd6f4;--p-dim:#a6adc8;--p-accent:#cba6f7;--p-on-accent:#11111b;--p-line:#45475a">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/catppuccin.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>modern</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set catppuccin</span><span class="dim">applied · dark · modern</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="catppuccin" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>catppuccin</h3>
+            <div class="tcard-foot">
+              <span>modern, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set catppuccin" aria-label="Copy the command for catppuccin">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-catppuccin-latte" data-theme-card="catppuccin-latte" data-scheme="light" data-shape="modern" style="--p-bg:#eff1f5;--p-bg2:#dce0e8;--p-view:#e6e9ef;--p-text:#4c4f69;--p-dim:#6c6f85;--p-accent:#8839ef;--p-on-accent:#eff1f5;--p-line:#bcc0cc">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/catppuccin-latte.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>modern</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set catppuccin-latte</span><span class="dim">applied · light · modern</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="catppuccin-latte" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>catppuccin-latte</h3>
+            <div class="tcard-foot">
+              <span>modern, light</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set catppuccin-latte" aria-label="Copy the command for catppuccin-latte">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-everforest" data-theme-card="everforest" data-scheme="dark" data-shape="minimal" style="--p-bg:#2d353b;--p-bg2:#343f44;--p-view:#232a2e;--p-text:#d3c6aa;--p-dim:#9da9a0;--p-accent:#a7c080;--p-on-accent:#232a2e;--p-line:#475258">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/everforest.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>minimal</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set everforest</span><span class="dim">applied · dark · minimal</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="everforest" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>everforest</h3>
+            <div class="tcard-foot">
+              <span>minimal, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set everforest" aria-label="Copy the command for everforest">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-gruvbox" data-theme-card="gruvbox" data-scheme="dark" data-shape="minimal" style="--p-bg:#282828;--p-bg2:#3c3836;--p-view:#1d2021;--p-text:#ebdbb2;--p-dim:#bdae93;--p-accent:#fabd2f;--p-on-accent:#1d2021;--p-line:#504945">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/gruvbox.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>minimal</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set gruvbox</span><span class="dim">applied · dark · minimal</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="gruvbox" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>gruvbox</h3>
+            <div class="tcard-foot">
+              <span>minimal, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set gruvbox" aria-label="Copy the command for gruvbox">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-kanagawa" data-theme-card="kanagawa" data-scheme="dark" data-shape="modern" style="--p-bg:#1f1f28;--p-bg2:#2a2a37;--p-view:#16161d;--p-text:#dcd7ba;--p-dim:#a6a69c;--p-accent:#7e9cd8;--p-on-accent:#16161d;--p-line:#363646">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/kanagawa.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>modern</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set kanagawa</span><span class="dim">applied · dark · modern</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="kanagawa" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>kanagawa</h3>
+            <div class="tcard-foot">
+              <span>modern, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set kanagawa" aria-label="Copy the command for kanagawa">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-matte-black" data-theme-card="matte-black" data-scheme="dark" data-shape="minimal" style="--p-bg:#121212;--p-bg2:#1c1c1c;--p-view:#0d0d0d;--p-text:#d4d4d4;--p-dim:#8a8a8a;--p-accent:#e68e0d;--p-on-accent:#0d0d0d;--p-line:#2c2c2c">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/matte-black.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>minimal</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set matte-black</span><span class="dim">applied · dark · minimal</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="matte-black" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>matte-black</h3>
+            <div class="tcard-foot">
+              <span>minimal, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set matte-black" aria-label="Copy the command for matte-black">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-minimal" data-theme-card="minimal" data-scheme="dark" data-shape="minimal" style="--p-bg:#141417;--p-bg2:#1d1d22;--p-view:#18181c;--p-text:#d4d4dc;--p-dim:#8c8c99;--p-accent:#e5a04d;--p-on-accent:#141417;--p-line:#2e2e36">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/minimal.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>minimal</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set minimal</span><span class="dim">applied · dark · minimal</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="minimal" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>minimal</h3>
+            <div class="tcard-foot">
+              <span>minimal, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set minimal" aria-label="Copy the command for minimal">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-modern" data-theme-card="modern" data-scheme="dark" data-shape="modern" style="--p-bg:#161822;--p-bg2:#202433;--p-view:#1b1e2b;--p-text:#d8deee;--p-dim:#9aa4bf;--p-accent:#7aa2f7;--p-on-accent:#11131c;--p-line:#323850">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/modern.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>modern</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set modern</span><span class="dim">applied · dark · modern</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="modern" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>modern</h3>
+            <div class="tcard-foot">
+              <span>modern, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set modern" aria-label="Copy the command for modern">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-nord" data-theme-card="nord" data-scheme="dark" data-shape="minimal" style="--p-bg:#2e3440;--p-bg2:#3b4252;--p-view:#272c36;--p-text:#d8dee9;--p-dim:#a5b1c2;--p-accent:#88c0d0;--p-on-accent:#242933;--p-line:#4c566a">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/nord.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>minimal</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set nord</span><span class="dim">applied · dark · minimal</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="nord" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>nord</h3>
+            <div class="tcard-foot">
+              <span>minimal, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set nord" aria-label="Copy the command for nord">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-osaka-jade" data-theme-card="osaka-jade" data-scheme="dark" data-shape="minimal" style="--p-bg:#111c18;--p-bg2:#182822;--p-view:#0d1613;--p-text:#d5e8df;--p-dim:#8aaea0;--p-accent:#50d890;--p-on-accent:#0b1410;--p-line:#264036">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/osaka-jade.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>minimal</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set osaka-jade</span><span class="dim">applied · dark · minimal</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="osaka-jade" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>osaka-jade</h3>
+            <div class="tcard-foot">
+              <span>minimal, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set osaka-jade" aria-label="Copy the command for osaka-jade">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-retro" data-theme-card="retro" data-scheme="light" data-shape="retro" style="--p-bg:#efe6d0;--p-bg2:#e0d3b4;--p-view:#f7f0df;--p-text:#2b2620;--p-dim:#6b6152;--p-accent:#d9573b;--p-on-accent:#f7f0df;--p-line:#2b2620">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/retro.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>retro</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set retro</span><span class="dim">applied · light · retro</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="retro" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>retro</h3>
+            <div class="tcard-foot">
+              <span>retro, light</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set retro" aria-label="Copy the command for retro">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-retro-95" data-theme-card="retro-95" data-scheme="light" data-shape="retro" style="--p-bg:#c0c0c0;--p-bg2:#a8a8a8;--p-view:#ffffff;--p-text:#000000;--p-dim:#404040;--p-accent:#000080;--p-on-accent:#ffffff;--p-line:#000000">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/retro-95.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>retro</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set retro-95</span><span class="dim">applied · light · retro</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="retro-95" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>retro-95</h3>
+            <div class="tcard-foot">
+              <span>retro, light</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set retro-95" aria-label="Copy the command for retro-95">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-retro-ambar" data-theme-card="retro-ambar" data-scheme="dark" data-shape="retro" style="--p-bg:#241a0f;--p-bg2:#3a2a16;--p-view:#1a1208;--p-text:#ffb000;--p-dim:#c48a14;--p-accent:#ff7a1a;--p-on-accent:#1a1208;--p-line:#ffb000">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/retro-ambar.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>retro</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set retro-ambar</span><span class="dim">applied · dark · retro</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="retro-ambar" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>retro-ambar</h3>
+            <div class="tcard-foot">
+              <span>retro, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set retro-ambar" aria-label="Copy the command for retro-ambar">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-retro-mint" data-theme-card="retro-mint" data-scheme="light" data-shape="retro" style="--p-bg:#c9e2cc;--p-bg2:#b3d3b8;--p-view:#e3f1e3;--p-text:#16291f;--p-dim:#48614f;--p-accent:#e0654a;--p-on-accent:#f3faf2;--p-line:#16291f">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/retro-mint.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>retro</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set retro-mint</span><span class="dim">applied · light · retro</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="retro-mint" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>retro-mint</h3>
+            <div class="tcard-foot">
+              <span>retro, light</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set retro-mint" aria-label="Copy the command for retro-mint">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-retro-night" data-theme-card="retro-night" data-scheme="dark" data-shape="retro" style="--p-bg:#2b2723;--p-bg2:#3b352e;--p-view:#221f1b;--p-text:#efe6d0;--p-dim:#b5ab95;--p-accent:#e0654a;--p-on-accent:#221f1b;--p-line:#efe6d0">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/retro-night.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>retro</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set retro-night</span><span class="dim">applied · dark · retro</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="retro-night" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>retro-night</h3>
+            <div class="tcard-foot">
+              <span>retro, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set retro-night" aria-label="Copy the command for retro-night">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-retro-pink" data-theme-card="retro-pink" data-scheme="light" data-shape="retro" style="--p-bg:#f3d6dc;--p-bg2:#e7bfc9;--p-view:#fbeef0;--p-text:#3b2a3f;--p-dim:#70596f;--p-accent:#7a5cc0;--p-on-accent:#fbeef0;--p-line:#3b2a3f">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/retro-pink.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>retro</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set retro-pink</span><span class="dim">applied · light · retro</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="retro-pink" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>retro-pink</h3>
+            <div class="tcard-foot">
+              <span>retro, light</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set retro-pink" aria-label="Copy the command for retro-pink">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-rose-pine" data-theme-card="rose-pine" data-scheme="dark" data-shape="modern" style="--p-bg:#191724;--p-bg2:#26233a;--p-view:#1f1d2e;--p-text:#e0def4;--p-dim:#908caa;--p-accent:#ebbcba;--p-on-accent:#191724;--p-line:#403d52">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/rose-pine.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>modern</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set rose-pine</span><span class="dim">applied · dark · modern</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="rose-pine" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>rose-pine</h3>
+            <div class="tcard-foot">
+              <span>modern, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set rose-pine" aria-label="Copy the command for rose-pine">Copy command</button>
+            </div>
+          </div>
+        </article>
+        <article class="tcard" id="theme-tokyo-night" data-theme-card="tokyo-night" data-scheme="dark" data-shape="modern" style="--p-bg:#1a1b26;--p-bg2:#24283b;--p-view:#16161e;--p-text:#c0caf5;--p-dim:#9aa5ce;--p-accent:#7aa2f7;--p-on-accent:#15161e;--p-line:#3b4261">
+          <div class="tcard-shot" style="background-image:url('assets/img/themes/tokyo-night.webp')">
+            <div class="tbar" aria-hidden="true"><span class="tmenu">skuld</span><span class="tws on">1</span><span class="tws">2</span><span class="tws">3</span><span class="tclock">18:02</span></div>
+            <div class="twin" aria-hidden="true">
+              <div class="ttitle"><span>ghostty</span><span>modern</span></div>
+              <div class="tbody"><span><b>~</b> ❯ skuld theme set tokyo-night</span><span class="dim">applied · dark · modern</span><span><b>~</b> ❯ <i class="caret"></i></span></div>
+            </div>
+          </div>
+          <canvas data-row="tokyo-night" aria-hidden="true"></canvas>
+          <div class="tcard-meta">
+            <h3>tokyo-night</h3>
+            <div class="tcard-foot">
+              <span>modern, dark</span>
+              <button class="copy" type="button" data-copy-text="skuld theme set tokyo-night" aria-label="Copy the command for tokyo-night">Copy command</button>
+            </div>
+          </div>
+        </article>
+<!-- cards:end -->
+      </div>
+
+      <div class="wallpaper-banner">
+        <div>
+          <h3>Dynamic theme: <code>wallpaper</code></h3>
+          <p>
+            Run <code>skuld theme set wallpaper</code> to take the palette from your wallpaper. <kbd>SUPER</kbd>+<kbd>W</kbd> changes the image, and the colours change with it.
+          </p>
+        </div>
+        <a class="btn btn-sm" href="https://github.com/senna1147/skuld/blob/main/docs/themes.md">Theme spec </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="duo">
+        <div class="prose">
+          <h2>What a theme controls</h2>
+          <p>
+            A single <code>theme.toml</code> sets the colours of the whole desktop. Changing a theme rewrites the state layer and reloads running apps in place:
+          </p>
+          <ul>
+            <li><strong>Window manager:</strong> Hyprland active/inactive borders, gaps, rounding and blur.</li>
+            <li><strong>Bars &amp; menus:</strong> waybar, fuzzel launcher and swaync notifications.</li>
+            <li><strong>Terminal:</strong> Ghostty background, foreground, cursor and 16-colour ANSI palette.</li>
+            <li><strong>Toolkits:</strong> GTK 3/4, Qt and Luciole colour schemes.</li>
+            <li><strong>Lock screen:</strong> hyprlock's rounding, blur and font choices.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="code-card">
+            <div class="bar">themes/matte-black/</div>
+<pre>theme.toml      palette, terminal, scheme, wallpapers
+hypr.lua        optional: borders, gaps, blur
+waybar.css      optional: the shape of the bar
+swaync.css      optional: notifications
+gtk.css         optional: GTK rules
+wallpapers/     the rotation</pre>
+          </div>
+          <div class="note" style="margin-top:18px">
+            A theme with <code>base = "minimal"</code> inherits the shape from another
+            theme and overrides only its palette. The whole <code>retro-*</code> family
+            works that way: the shape lives once in <code>retro</code>, and you can override
+            any theme's shape independently with <code>skuld theme shape &lt;minimal|modern|retro|auto&gt;</code>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <h2>A theme is a folder with a palette.</h2>
+        <p>
+          Drop it in <code>~/.config/skuld/themes/&lt;name&gt;/</code> and it appears in
+          <code>skuld theme list</code> next to the built-ins. The user's directory wins
+          over a built-in with the same name.
+        </p>
+      </div>
+      <div class="duo">
+        <div class="prose">
+          <p>
+            <code>theme.toml</code> is the only required file. It names the scheme, the
+            wallpaper folder and every colour; the rest of the files are optional and
+            fall back to the theme's <code>base</code>.
+          </p>
+          <p>
+            Apply it with <code>skuld theme set ember</code>. The name is written to
+            <code>~/.config/skuld/theme</code> and <code>skuld apply</code> regenerates
+            everything the desktop loads.
+          </p>
+          <pre><code>skuld theme list          # available themes and the active one
+skuld theme set ember     # switch palette
+skuld theme shape retro   # override window shape independently
+skuld theme menu          # SUPER+T, with colour swatches
+skuld theme next          # SUPER+SHIFT+T, cycle</code></pre>
+        </div>
+        <div class="code-card">
+          <div class="bar">~/.config/skuld/themes/ember/theme.toml</div>
+<pre>description = "Ember, a warm dark palette"
+scheme      = "dark"
+base        = "minimal"
+wallpapers  = "wallpapers"
+
+[colors]
+bg         = "#151110"
+bg_alt     = "#211a17"
+text       = "#e8ded4"
+text_dim   = "#a2938a"
+accent     = "#e0863c"
+on_accent  = "#151110"
+
+[terminal]
+background = "#151110"
+foreground = "#e8ded4"
+cursor     = "#e0863c"
+palette    = [
+  "#211a17", "#c96f5a", "#8aa46b", "#d9a441",
+  "#6f8fbf", "#a882bf", "#6fa8a0", "#d8cfc4",
+  "#7a6a60", "#e08a76", "#a8c084", "#f0c060",
+  "#8fa8d0", "#c8a0d8", "#90c8c0", "#f5efe8",
+]</pre>
+        </div>
+      </div>
+      <p class="small" style="margin-top:20px">
+        Every colour key, the optional tables and inheritance are in
+        <a href="https://github.com/senna1147/skuld/blob/main/docs/themes.md">docs/themes.md</a>.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="index.html" aria-label="Skuld, home"><svg viewBox="122 74 1186 364" aria-hidden="true"><path fill="currentColor" d="M388 80H202C146 80 122 104 122 160V210C122 264 146 286 202 286H206L242 226H202C186 226 180 220 180 204V160C180 144 186 138 202 138H352Z"/><path fill="currentColor" transform="rotate(180 256 256)" d="M388 80H202C146 80 122 104 122 160V210C122 264 146 286 202 286H206L242 226H202C186 226 180 220 180 204V160C180 144 186 138 202 138H352Z"/><path fill="var(--slash)" d="M266 216h28l-48 80h-28z"/><path fill="currentColor" d="M424 80H484.9V292.2H487.3L520.1 247.4L575.7 183.7H644.7L559.1 279.8L653.8 432H581.4L517.7 320.7L484.9 356.4V432H424ZM833.7 390.6H831.4Q828 400.1 822.6 408.5Q817.1 416.8 808.8 423.4Q800.4 430.1 788.8 433.9Q777.1 437.7 761.9 437.7Q723.4 437.7 702.9 412.5Q682.5 387.3 682.5 340.7V183.7H743.4V334.5Q743.4 360.2 753.4 373.7Q763.3 387.3 785.2 387.3Q794.3 387.3 803.1 384.9Q811.9 382.5 818.5 377.5Q825.2 372.5 829.5 365.2Q833.7 357.8 833.7 347.8V183.7H894.6V432H833.7ZM1019.9 432Q988.5 432 973.8 416.3Q959 400.6 959 372.1V80H1019.9V383.5H1052.7V432ZM1247 390.6H1244.6Q1238 412 1219.4 424.9Q1200.9 437.7 1176.1 437.7Q1129 437.7 1104.1 403.9Q1079.1 370.2 1079.1 307.4Q1079.1 245.1 1104.1 211.5Q1129 178 1176.1 178Q1200.9 178 1219.4 190.6Q1238 203.2 1244.6 224.6H1247V80H1307.9V432H1247ZM1195.6 387.3Q1217.5 387.3 1232.2 376.8Q1247 366.4 1247 346.9V267.9Q1247 249.8 1232.2 238.9Q1217.5 227.9 1195.6 227.9Q1171.8 227.9 1157.3 243.9Q1142.8 259.8 1142.8 286.4V329.3Q1142.8 355.9 1157.3 371.6Q1171.8 387.3 1195.6 387.3Z"/></svg></a>
+        <p>Made by <a href="https://github.com/senna1147">João Marco</a> in Brazil.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Docs</h4>
+        <a href="docs/index.html">Overview</a>
+        <a href="docs/install.html">Install</a>
+        <a href="docs/usage.html">Using Skuld</a>
+        <a href="themes.html">Themes</a>
+        <a href="plugins.html">Plugins</a>
+      </div>
+      <div class="foot-col">
+        <h4>Project</h4>
+        <a href="https://github.com/senna1147/skuld">GitHub</a>
+        <a href="https://github.com/senna1147/skuld/releases">Releases</a>
+        <a href="https://github.com/senna1147/skuld/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+        <a href="https://github.com/senna1147/skuld/tree/main/registry">Plugin registry</a>
+        <a href="https://github.com/senna1147/skuld-dotfiles">Dotfiles</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>Skuld Linux 0.5.0</span>
+      <a href="https://github.com/senna1147/skuld/blob/main/LICENSE">MIT License</a>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/themes-data.js?v=0.5.0-1"></script>
+<script src="assets/js/machine.js?v=0.5.0-1"></script>
+<script src="assets/js/site.js?v=0.5.0-1"></script>
+<script src="assets/js/theme.js?v=0.5.0-1"></script>
+</body>
+</html>
